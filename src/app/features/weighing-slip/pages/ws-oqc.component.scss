@@ -1,0 +1,50 @@
+.oqc { max-width: 1100px; margin: 0 auto; padding: 8px 12px 24px; }
+
+.locked { display: block; padding: 8px 4px; font-weight: 600; }
+
+.card { background: var(--ion-color-light, #f4f5f8); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 4px 0 8px; }
+.card-title { margin: 0; font-size: 16px; font-weight: 600; color: var(--ion-color-asp, #2196f2); }
+.hint { font-size: 12px; color: var(--ion-color-medium); }
+.w-100 { width: 100%; }
+
+.info {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 12px;
+  div { display: flex; flex-direction: column; }
+  span { font-size: 12px; color: var(--ion-color-medium); }
+}
+
+// Kết quả OQC: Pass xanh đậm, Fail đỏ đậm
+.result {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 10px;
+  ion-icon { font-size: 40px; }
+  b { display: block; font-size: 20px; }
+  small { color: var(--ion-color-medium-shade); }
+  &.pass { background: rgba(27, 94, 32, 0.08); color: #1b5e20; }
+  &.fail { background: rgba(183, 28, 28, 0.08); color: #b71c1c; }
+}
+
+.cartons { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.carton {
+  display: grid; grid-template-columns: 48px 1fr auto auto; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 8px; background: #fff; border: 1px solid transparent;
+  .no { font-weight: 700; text-align: center; color: var(--ion-color-medium-shade); }
+  .data small { display: block; color: var(--ion-color-medium); font-size: 12px; }
+  &.pass { border-color: #2e7d32; }
+  &.fail { border-color: #c62828; }
+}
+.marks { display: flex; gap: 6px; }
+.mark {
+  width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--ion-color-medium-tint);
+  background: #fff; color: var(--ion-color-medium); display: flex; align-items: center; justify-content: center;
+  ion-icon { font-size: 26px; }
+  &.ok.on { background: #2e7d32; border-color: #2e7d32; color: #fff; }
+  &.ng.on { background: #c62828; border-color: #c62828; color: #fff; }
+  &:disabled { opacity: 0.7; }
+}
+
+.summary { font-size: 14px; .ok { color: #1b5e20; font-weight: 600; } .ng { color: #b71c1c; font-weight: 600; } }
+
+// Ghi chú OQC từng thùng
+.cnote { width: 220px; height: 36px; padding: 0 8px; border: 1px solid var(--ion-color-medium-tint); border-radius: 6px; }
+@media (max-width: 700px) { .carton { grid-template-columns: 40px 1fr auto; } .cnote { grid-column: 2 / -1; width: 100%; } }

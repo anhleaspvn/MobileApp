@@ -8,6 +8,7 @@ import * as moment from "moment";
 import { Router } from "@angular/router";
 import { Subject, Subscription } from "rxjs";
 import { debounceTime, distinctUntilChanged } from "rxjs/operators";
+import { showQcError } from "../utils/qc-error.util";
 
 @Component({
   selector: 'app-list',
@@ -19,7 +20,8 @@ export class ListComponent implements OnInit, OnDestroy {
   today: any = new Date();
   apiParams: ApiParameter = new ApiParameter();
   filterModel: FilterModel = {
-    fromDate: moment().startOf('month').format('YYYY-MM-DD'),
+    // Chỉ hôm nay: qua VPN giữa các nhà máy (~170 KB/s) cả tháng mất vài giây, 1 ngày ~15 KB
+    fromDate: moment().format('YYYY-MM-DD'),
     toDate: moment().format('YYYY-MM-DD'),
     top: 10,
   };
@@ -32,6 +34,7 @@ export class ListComponent implements OnInit, OnDestroy {
 
   reportsBL: any[] = [];
   loading: boolean = true;
+  private entered = false;
   param: { username: any; woDocNo: any; };
 
   private searchSubject: Subject<string> = new Subject<string>();
@@ -61,6 +64,12 @@ export class ListComponent implements OnInit, OnDestroy {
     this.getList();
   }
 
+  // Ionic caches this page; reload on return so create/edit/delete elsewhere shows up
+  ionViewWillEnter() {
+    if (this.entered) this.getList(false);
+    this.entered = true;
+  }
+
   ngOnDestroy() {
     if (this.searchSub) {
       this.searchSub.unsubscribe();
@@ -74,8 +83,7 @@ export class ListComponent implements OnInit, OnDestroy {
   loadMoreData(event, refresh: boolean = false) {
     if (refresh) {
       setTimeout(async () => {
-        await this.getList(true, true);
-        event.target.complete();
+        await this.getList(true, true).finally(() => event.target.complete());
       }, 20);
     } else {
       setTimeout(() => {
@@ -95,7 +103,15 @@ export class ListComponent implements OnInit, OnDestroy {
       this.filterModel.top = 10;
       this.infiniteScrollDisabled = false;
     }
-    var res = await this.qcinsService.GetListQCInspection(0, this.filterModel.fromDate, this.filterModel.toDate, this.searchTerm).finally(() => this.loading = false);
+    let res;
+    try {
+      res = await this.qcinsService.GetListQCInspection(0, this.filterModel.fromDate, this.filterModel.toDate, this.searchTerm);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải danh sách phiếu');
+      return;
+    } finally {
+      this.loading = false;
+    }
     this.allData = res || [];
     this.totalCount = this.allData.length;
     this.data = this.allData.slice(0, this.filterModel.top);
@@ -163,10 +179,14 @@ export class ListComponent implements OnInit, OnDestroy {
         {
           text: 'Xác nhận',
           handler: async () => {
-            const check = await this.qcinsService.DeleteIQCHeader(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            try {
+              await this.qcinsService.DeleteIQCHeader(item);
+            } catch (err) {
+              showQcError(this.utilityService, err, 'Xoá phiếu');
+              return;
+            }
+            this.utilityService.showToast('Đã xoá');
+            this.getList();
           }
         }
       ]

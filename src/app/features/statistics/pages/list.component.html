@@ -22,7 +22,7 @@
   <app-asp-search [(aspModel)]="searchTerm" (aspModelChange)="getList()"></app-asp-search>
  
   <ng-container *ngIf="perm?.allow_Access">
-    <ion-list>
+    <ion-list class="list-card">
       <ion-list-header>
         <ion-label>
           <p>

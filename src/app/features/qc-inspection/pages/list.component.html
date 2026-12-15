@@ -1,4 +1,4 @@
-﻿<ion-header [translucent]="true">
+<ion-header [translucent]="true">
   <ion-toolbar color="asp">
     <ion-buttons slot="start">
       <ion-button [fill]="'clear'" routerLink="/tabs/home">
@@ -45,7 +45,7 @@
    <ion-grid>
     <ng-container *ngIf="!loading; else elseTemplate">
       
-      <ion-list class="mt-0 pt-0">
+      <ion-list class="list-card mt-0 pt-0">
         <!-- <ion-item detail="false" button="false" lines="{{totalCount>0?'inset':'none'}}">
           <ion-label class="ion-no-margin ion-no-padding" >
             <p text-bold>Tổng:&nbsp;{{totalCount | number}}</p>
@@ -94,18 +94,23 @@
             </h3>
             <p>{{item.productID}}</p>
             <p>{{item.customerID}}</p>
+            <p>{{(item.docDate ?? item.DocDate) | formatDate}}</p>
           </ion-label>
           <ion-note slot="end">
             <span class="asp-color-medium">
-              <p style="color: red;">{{item.prodReqQuantity | number}}</p>
-              <p style="color: red">{{item.checkState}}</p>
-              <p style="color: blue">{{item.prodStatus}}</p>
-              <p style="color: blue">{{item.qcid}}</p>
+              <p class="text-danger">{{item.prodReqQuantity | number}}</p>
+              <p class="text-danger">{{item.checkState}}</p>
+              <p class="text-primary">{{item.prodStatus}}</p>
+              <p class="text-primary">{{item.qcid}}</p>
             </span>
           </ion-note>
+          <ion-button fill="clear" [matMenuTriggerFor]="menu" slot="end" color="medium" aria-label="Thao tác">
+            <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+          </ion-button>
         </ion-item>
       </ion-list>
     </ng-container>
+    <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

@@ -1,6 +1,7 @@
 ﻿import { Component, OnInit } from '@angular/core';
 import { ModalController, NavParams } from '@ionic/angular';
 import { ApiParameter, UtilityService } from 'src/app/shared';
+import { showQcError } from '../../utils/qc-error.util';
 import { IdentityService, SQLExecService } from 'src/app/core';
 import { QcinsService } from '../../data-access/qcins.service';
 
@@ -33,7 +34,9 @@ export class FilterChecklistModalComponent implements OnInit {
 
   async filterCheckList() {
     this.loading = true;
-    const res = await this.qcinsService.GetCheckListQC('1').finally(() => this.loading = false);
+    const res = await this.qcinsService.GetCheckListQC('1')
+      .catch(err => { showQcError(this._utilityService, err, 'Tải danh sách'); return []; })
+      .finally(() => this.loading = false);
     this.checkList = res;
   }
   

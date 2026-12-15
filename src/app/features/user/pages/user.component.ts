@@ -7,6 +7,8 @@ import { IdentityService } from 'src/app/core';
 import { Router } from '@angular/router';
 import { CommandType } from 'src/app/shared/types';
 import { ApiParameter } from 'src/app/core/api/api-params';
+import { APP_VERSION } from 'src/environments/version';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-user',
@@ -21,6 +23,9 @@ export class UserComponent implements OnInit {
   authForm: FormGroup;
   hide: boolean = true;
   subscription: any;
+  readonly appVersion = APP_VERSION;
+  // getter: bản hybrid đổi nhãn khi chuyển đường (HYBRID · PUBLIC / LOCAL)
+  get apiLabel() { return environment.apiLabel; }
 
   constructor(
     private identityService: IdentityService,

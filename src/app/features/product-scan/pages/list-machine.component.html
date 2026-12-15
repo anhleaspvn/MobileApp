@@ -58,7 +58,7 @@
     </ion-row>
     <ion-grid>
       <ng-container *ngIf="!loading; else elseTemplate">
-        <ion-list class="mt-0 pt-0">
+        <ion-list class="list-card mt-0 pt-0">
           <ion-item detail="false" button="false">
             <ion-label class="ion-no-margin ion-no-padding" >
             
@@ -89,15 +89,19 @@
             </ion-label>
             <ion-note slot="end">
               <span class="asp-color-medium">
-                <p style="color: red;">{{item.checkInDt | date: 'HH:mm:ss'}}</p>
-                <p style="color: red">{{item.checkOutDt | date: 'HH:mm:ss'}}</p>
+                <p class="text-danger">{{item.checkInDt | date: 'HH:mm:ss'}}</p>
+                <p class="text-danger">{{item.checkOutDt | date: 'HH:mm:ss'}}</p>
               </span>
               <!-- <span class="asp-color-medium">{{item.checkOutDt}}</span> -->
             </ion-note>
+            <ion-button fill="clear" [matMenuTriggerFor]="menu" slot="end" color="medium" aria-label="Thao tác">
+              <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+            </ion-button>
           </ion-item>
         </ion-list>
       </ng-container>
   
+      <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
       <ng-template #elseTemplate>
         <asp-skeleton></asp-skeleton>
       </ng-template>

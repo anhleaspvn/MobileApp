@@ -1,6 +1,7 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ModalController, NavParams } from '@ionic/angular';
 import { ApiParameter, UtilityService } from 'src/app/shared';
+import { showQcError } from '../../utils/qc-error.util';
 import { IdentityService, SQLExecService } from 'src/app/core';
 import { QcinsService } from '../../data-access/qcins.service';
 import { Subject, Subscription } from 'rxjs';
@@ -62,7 +63,9 @@ export class FilterAspdeviceModalComponent implements OnInit, OnDestroy {
 
   async filterDevices() {
     this.loading = true;
-    const res = await this.qcinsService.GetASPDeviceList(this.searchTerm).finally(() => this.loading = false);
+    const res = await this.qcinsService.GetASPDeviceList(this.searchTerm)
+      .catch(err => { showQcError(this._utilityService, err, 'Tải danh sách'); return []; })
+      .finally(() => this.loading = false);
     this.allDevices = res || [];
     this.devices = this.allDevices.slice(0, this.limit);
   }

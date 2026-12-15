@@ -1,0 +1,27 @@
+{
+  "appId": "vn.asp.ipqc",
+  "productName": "ASP IPQC",
+  "directories": {
+    "buildResources": "resources",
+    "output": "dist"
+  },
+  "files": [
+    "assets/**/*",
+    "build/**/*",
+    "capacitor.config.*",
+    "app/**/*"
+  ],
+  "artifactName": "${productName}_Setup_${version}.${ext}",
+  "nsis": {
+    "oneClick": false,
+    "allowElevation": true,
+    "allowToChangeInstallationDirectory": true,
+    "createDesktopShortcut": true,
+    "createStartMenuShortcut": true,
+    "shortcutName": "ASP IPQC"
+  },
+  "win": {
+    "target": "nsis",
+    "icon": "assets/appIcon.ico"
+  }
+}

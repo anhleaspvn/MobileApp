@@ -1,0 +1,138 @@
+<ion-header>
+  <ion-toolbar color="asp">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" routerLink="/components/weighingslip/list">
+        <ion-icon slot="icon-only" ios="chevron-back-outline" md="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title class="ion-text-center">{{ slipID ? 'Sửa giấy cân' : 'Khai báo giấy cân' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content appEnterNext>
+  <div *ngIf="loading" class="ion-padding"><asp-skeleton></asp-skeleton></div>
+
+  <div *ngIf="!loading" class="ws-form">
+    <ion-note *ngIf="readOnly" color="warning" class="locked">{{ readOnlyReason }}</ion-note>
+    <ion-note *ngIf="statusLocked" color="warning" class="locked">{{ statusLocked }}</ion-note>
+    <ion-note *ngIf="printedLocked" color="danger" class="locked">Line đã in tem của giấy cân này — không được sửa.</ion-note>
+
+    <!-- Thông tin chung -->
+    <section class="card">
+      <h3 class="card-title">Thông tin lệnh sản xuất</h3>
+      <div class="grid">
+        <mat-form-field appearance="fill">
+          <mat-label>Lệnh sản xuất</mat-label>
+          <input matInput name="woDocNo" [ngModel]="model.woDocNo" readonly data-skip-next (click)="pickWO()" required>
+          <button mat-icon-button matSuffix *ngIf="model.woDocNo" (click)="clear('woDocNo')"><mat-icon>clear</mat-icon></button>
+        </mat-form-field>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Mã số cân</mat-label>
+          <input matInput name="scaleID" [ngModel]="model.scaleID" readonly data-skip-next (click)="pickScale()" required>
+          <mat-hint *ngIf="model.scaleName">{{ model.scaleName }}</mat-hint>
+          <button mat-icon-button matSuffix *ngIf="model.scaleID" (click)="clear('scaleID')"><mat-icon>clear</mat-icon></button>
+        </mat-form-field>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Ngày đóng thùng</mat-label>
+          <input matInput type="date" name="packDate" [(ngModel)]="model.packDate" required>
+        </mat-form-field>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Kích thước thùng</mat-label>
+          <mat-select name="cartonSize" [(ngModel)]="model.cartonSize" required>
+            <mat-option *ngFor="let s of cartonSizes" [value]="s">{{ s }}</mat-option>
+          </mat-select>
+          <mat-hint *ngIf="wo?.cartonSpec">Danh mục vật tư: {{ wo.cartonSpec }}</mat-hint>
+        </mat-form-field>
+
+        <mat-form-field appearance="fill">
+          <mat-label>Có dán tem UL không</mat-label>
+          <mat-select name="hasULStamp" [(ngModel)]="model.hasULStamp">
+            <mat-option [value]="true">Có</mat-option>
+            <mat-option [value]="false">Không</mat-option>
+          </mat-select>
+        </mat-form-field>
+
+        <div class="no-acc">
+          <mat-slide-toggle name="noAccumulate" [(ngModel)]="model.noAccumulate" color="warn">Không cần tích luỹ</mat-slide-toggle>
+          <small>Chỉ bật với mã không cần cộng SL tích luỹ LSX</small>
+        </div>
+      </div>
+
+      <!-- Tự chạy theo LSX -->
+      <div class="auto-info" *ngIf="wo">
+        <div><span>Mã sản phẩm</span><b>{{ wo.productID }}</b></div>
+        <div><span>Mã SP khách hàng</span><b>{{ wo.cusPartNo || '—' }}</b></div>
+        <div><span>Mã khách hàng</span><b>{{ wo.customerID || '—' }}</b></div>
+        <div><span>Tên khách hàng</span><b>{{ wo.customerName || '—' }}</b></div>
+        <div><span>Line</span><b>{{ wo.lineID }}</b></div>
+        <div><span>Loại sản phẩm</span><b>{{ wo.productType }}</b></div>
+        <div><span>SL yêu cầu LSX</span><b class="order-qty">{{ wo.orderQty | number }}</b></div>
+        <div class="wide"><span>Tên quy cách (vật tư khác)</span><b>{{ wo.specName || '—' }}</b></div>
+      </div>
+    </section>
+
+    <!-- Chi tiết thùng -->
+    <section class="card">
+      <div class="card-head">
+        <h3 class="card-title">Chi tiết thùng</h3>
+        <span class="std" *ngIf="stdWeight as s">Chuẩn thùng chẵn ({{ defaultQty | number }} pcs): N.W {{ s.nw }} kg · G.W {{ s.gw }} kg</span>
+        <span class="hint">Mỗi dòng là 1 thùng — thùng giống nhau thì bấm Nhân bản · N.W / G.W tối đa 30.00 kg · Bấm "NV đóng thùng" để chọn người đóng từng thùng (bắt buộc)</span>
+      </div>
+
+      <div class="rows">
+        <div class="row head">
+          <span>Thùng</span><span>Số lượng</span><span>N.W (kg)</span><span>G.W (kg)</span><span></span>
+        </div>
+        <div class="row" *ngFor="let r of rows; let i = index; trackBy: trackRow">
+          <span class="no">{{ cartonNo(i) }}</span>
+          <input class="cell" type="text" inputmode="decimal" autocomplete="off" [name]="'q' + i" [ngModel]="r.q" (ngModelChange)="r.q = dot($event)" placeholder="Số lượng">
+          <input class="cell" type="text" inputmode="decimal" autocomplete="off" [name]="'nw' + i" [ngModel]="r.nw" (ngModelChange)="r.nw = dot($event)" (blur)="r.nw = kg(r.nw)" placeholder="N.W">
+          <input class="cell" type="text" inputmode="decimal" autocomplete="off" [name]="'gw' + i" [ngModel]="r.gw" (ngModelChange)="r.gw = dot($event)" (blur)="r.gw = kg(r.gw)" placeholder="G.W">
+          <span class="actions">
+            <button mat-icon-button type="button" (click)="duplicateRow(i)" title="Nhân bản dòng"><mat-icon>content_copy</mat-icon></button>
+            <button mat-icon-button type="button" color="warn" (click)="removeRow(i)" title="Xoá dòng"><mat-icon>delete_outline</mat-icon></button>
+          </span>
+          <button type="button" class="packer" (click)="pickEmp(r)">
+            <mat-icon>person</mat-icon>
+            <span *ngIf="r.e; else noPacker">NV đóng thùng: <b>{{ r.e }}</b> {{ r.en }}</span>
+            <ng-template #noPacker><span class="warn">Chọn NV đóng thùng</span></ng-template>
+          </button>
+        </div>
+      </div>
+
+      <ion-button fill="outline" color="asp" size="small" (click)="addRow()">
+        <ion-icon slot="start" name="add"></ion-icon>
+        Thêm dòng thùng
+      </ion-button>
+
+      <mat-form-field appearance="fill" class="w-100 note">
+        <mat-label>Ghi chú</mat-label>
+        <textarea matInput name="note" rows="2" [(ngModel)]="model.note"></textarea>
+      </mat-form-field>
+    </section>
+
+    <!-- Tổng + tích luỹ LSX -->
+    <section class="card totals">
+      <div><span>Giấy cân này</span><b>{{ totalCartons | number }} thùng / {{ totalQty | number }} pcs</b></div>
+      <div *ngIf="model.noAccumulate" class="no-acc-note"><span>Không cần tích luỹ</span><b>Phiếu này không cộng vào tích luỹ LSX</b></div>
+      <ng-container *ngIf="wo && progress as p">
+        <div><span>Đã nhập trước ({{ wo.accumulatedSlips }} lần)</span><b>{{ wo.accumulatedQty | number }}</b></div>
+        <div><span>Tích luỹ LSX</span><b>{{ p.accumulated | number }} / {{ wo.orderQty | number }}</b></div>
+        <div><span>SL yêu cầu còn lại</span><b [class.neg]="p.remaining < 0">{{ p.remaining | number }}</b></div>
+      </ng-container>
+    </section>
+  </div>
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" color="asp" (click)="onSubmit()" [disabled]="submitting || loading || printedLocked || readOnly || !!statusLocked">
+      <ion-spinner slot="start" *ngIf="submitting"></ion-spinner>
+      <ion-icon slot="start" name="checkmark-done-sharp" *ngIf="!submitting"></ion-icon>
+      Lưu giấy cân
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

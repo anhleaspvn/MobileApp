@@ -72,6 +72,13 @@ const routes: Routes = [
     resolve: {  },
     loadChildren: () => import('./features/qc-inspection/qcinspection.module').then(m => m.QcinspectionModule),
   },
+  // Giấy cân online
+  {
+    path: 'components/weighingslip',
+    canActivate: [AuthGuardService],
+    resolve: {  },
+    loadChildren: () => import('./features/weighing-slip/weighing-slip.module').then(m => m.WeighingSlipModule),
+  },
   // {
   //   path: 'components/oqcscan',
   //   canActivate: [AuthGuardService],

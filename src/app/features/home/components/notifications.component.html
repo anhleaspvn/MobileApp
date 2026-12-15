@@ -27,7 +27,7 @@
 
   <ion-grid>
     <ng-container *ngIf="!loading; else elseTemplate">
-      <ion-list>
+      <ion-list class="list-card">
         <ion-item *ngFor="let item of datanotifi; trackBy: trackBy" detail="false" [style.--background]="item.color">
           <ion-avatar slot="start">
             <img [src]="item.isRead? '../../../../assets/images/noavatar-male.png':'../../../../assets/images/no-avatar.png'">
@@ -40,6 +40,7 @@
       </ion-list>
     </ng-container>
 
+    <div class="empty-state" *ngIf="!loading && !datanotifi?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

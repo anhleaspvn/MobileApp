@@ -24,7 +24,7 @@
   </ng-container>
 
  <ng-template #chon_ngay>
-    <!-- <ion-col size="12">
+    <!-- <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Chọn ngày</mat-label>
         <mat-date-range-input [max]="today" [rangePicker]="picker" (click)="picker.open()">
@@ -42,7 +42,7 @@
   </ng-template>
  
   <ng-template #ngay_ct>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Ngày chứng từ</mat-label>
         <input matInput name="ngay_ct" [max]="today" [(ngModel)]="dteNgay_Ct" [matDatepicker]="picker"
@@ -54,7 +54,7 @@
   </ng-template>
 
   <ng-template #customer>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Tên đối tượng</mat-label>
         <input matInput name="ma_Dt" autocomplete="off" (focus)="openModalFilter('ma_Dt')"
@@ -69,7 +69,7 @@
   </ng-template>
 
   <ng-template #warehouse>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Tên kho</mat-label>
         <input matInput name="ma_Kho" autocomplete="off" (focus)="openModalFilter('ma_Kho')"
@@ -84,7 +84,7 @@
   </ng-template>
 
   <ng-template #groupsproduct>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Tên nhóm vật tư</mat-label>
         <input matInput name="ma_Nh_Vt" autocomplete="off" (focus)="openModalFilter('ma_Nh_Vt')"
@@ -99,7 +99,7 @@
   </ng-template>
 
   <ng-template #products>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Tên vật tư</mat-label>
         <input matInput name="ma_Vt" autocomplete="off" (focus)="openModalFilter('ma_Vt')"
@@ -114,7 +114,7 @@
   </ng-template>
   
   <ng-template #cont>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Mã lô</mat-label>
         <input matInput name="ma_Lo" autocomplete="off" (focus)="openModalFilter('ma_Lo')"
@@ -127,7 +127,7 @@
   </ng-template>
 
   <ng-template #kieu_nh>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Kiểu nhóm</mat-label>
         <mat-select name="kieu_nh" [(ngModel)]="filterModel.kieu_nh">
@@ -140,7 +140,7 @@
   </ng-template>
 
   <ng-template #kieu_th>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Kiểu nhóm</mat-label>
         <mat-select name="kieu_th" [(ngModel)]="filterModel.kieu_nh">
@@ -153,7 +153,7 @@
   </ng-template>
 
   <ng-template #so_Ct_SO>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Số chứng từ SO</mat-label>
         <input matInput name="so_Ct_SO" autocomplete="off" (focus)="openModalFilter('so_Ct_SO')"
@@ -166,7 +166,7 @@
   </ng-template>
 
   <ng-template #so_Ct_LSX>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Số chứng từ LSX</mat-label>
         <input matInput name="so_Ct_LSX" autocomplete="off" (focus)="openModalFilter('so_Ct_LSX')"
@@ -179,7 +179,7 @@
   </ng-template>
 
   <ng-template #trang_Thai>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Trạng thái</mat-label>
         <mat-select name="trang_Thai" [(ngModel)]="filterModel.trang_Thai">
@@ -192,7 +192,7 @@
   </ng-template>
 
   <ng-template #dept>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Mã bộ phận</mat-label>
         <input matInput name="ma_Bp" autocomplete="off" (focus)="openModalFilter('ma_Bp')"
@@ -207,7 +207,7 @@
   </ng-template>
 
   <ng-template #emp>
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill" class="w-100">
         <mat-label>Mã nhân viên</mat-label>
         <input matInput name="ma_CbNv" autocomplete="off" (focus)="openModalFilter('ma_CbNv')"

@@ -8,7 +8,9 @@ import { FilterStageexsModalComponent } from '../../components/filter/filter-sta
 import { FilterChecklistModalComponent } from '../../components/filter/filter-checklist-modal.component';
 import { FilterAspstageModalComponent } from '../../components/filter/filter-aspstage-modal.component';
 import { FilterAspdeviceModalComponent } from '../../components/filter/filter-aspdevice-modal.component';
-import { evaluateDimResult } from '../../utils/qc-eval.util';
+import { evaluateDimResult, formatCheckingContent, hasValue, invalidNumberFields, isActualValueNg } from '../../utils/qc-eval.util';
+import { showQcError } from '../../utils/qc-error.util';
+import { dimStandards, lastDimRow } from '../../utils/qc-exins.util';
 
 @Component({
   selector: 'app-edit-dim',
@@ -28,6 +30,11 @@ export class EditDimComponent implements OnInit {
   iqcDFID: any;
   iqcStandardMin: any;
   iqcStandardMax: any;
+  /** Tiêu chuẩn (giá trị đúng): loại trừ với MIN/MAX, thực tế = tiêu chuẩn là OK */
+  iqcStandardTarget: any;
+  iqcNote: string = '';
+  /** Text hiển thị ở ô Hạng mục kiểm tra ("Mã - Description"); model.iqcCheckingContent giữ mã để lưu */
+  checkingContentDisplay: string = '';
   iqcEvalueActual: any;
   iqcEvalueActual1: any;
   iqcEvalueActual2: any;
@@ -43,7 +50,10 @@ export class EditDimComponent implements OnInit {
   originalCreatedDate: any;
   defect: any;
   model: any = {};
-  iqcCheckState: string = '';
+  /** Tên các ô do app tự điền mà QC chưa sửa (tô màu xanh trên form) */
+  auto = new Set<string>();
+  /** null = chưa chọn (bắt buộc chọn); '' = "Trống" */
+  iqcCheckState: string | null = '';
   submitting: boolean = false;
   iqcShiftID: any;
   periodTime: any = [];
@@ -86,7 +96,17 @@ export class EditDimComponent implements OnInit {
   }
 
   async getList() {
-    var res = await this.qcinsService.GetListDimAutoID(this.headerID, this.autoID).finally();
+    let res;
+    try {
+      res = await this.qcinsService.GetListDimAutoID(this.headerID, this.autoID);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải dòng Dim cần sửa');
+      return;
+    }
+    if (!res || res.length === 0) {
+      this.utilityService.showToast('Không tìm thấy dòng Dim cần sửa (có thể đã bị xoá)', this.utilityService.toastType.error);
+      return;
+    }
     if (res && res.length > 0) {
       const item = res[0];
       this.model.iqcCheckID = item.iqcCheckID ?? item.IQCCheckID;
@@ -94,6 +114,14 @@ export class EditDimComponent implements OnInit {
       this.model.iqcCheckingContent = item.iqcCheckingContent ?? item.IQCCheckingContent;
       this.iqcStandardMin = item.iqcStandardMin ?? item.IQCStandardMin;
       this.iqcStandardMax = item.iqcStandardMax ?? item.IQCStandardMax;
+      this.iqcStandardTarget = item.iqcStandardTarget ?? item.IQCStandardTarget;
+      if (hasValue(this.iqcStandardTarget)) {
+        // Phiếu theo Tiêu chuẩn: bỏ MIN/MAX (WinForms sửa phiếu có thể ghi 0 vào MIN/MAX)
+        this.iqcStandardMin = '';
+        this.iqcStandardMax = '';
+      }
+      this.iqcNote = item.iqcNote ?? item.IQCNote ?? '';
+      this.checkingContentDisplay = formatCheckingContent(this.model.iqcCheckingContent, item.iqcCheckingContentDesc ?? item.IQCCheckingContentDesc);
       this.iqcEvalueCheckTime = item.iqcEvalueCheckTime ?? item.IQCEvalueCheckTime;
       this.iqcDeviceID = item.iqcDeviceID ?? item.IQCDeviceID;
       this.iqcMeasuringToolID = item.iqcMeasuringToolID ?? item.IQCMeasuringToolID;
@@ -193,12 +221,44 @@ export class EditDimComponent implements OnInit {
       if (dataReturned.data) {
         this.iqcDFID = dataReturned.data.stageID;
         this.stageName = dataReturned.data.stageName;
+        this.syncFromStage(this.iqcDFID);
       }
     });
-    
+
     return await modal
       .present()
       .finally(() => this.utilityService.hideLoader());
+  }
+
+  /** Đổi công đoạn: điền ID gần nhất, rồi tiêu chuẩn nếu đã có hạng mục; không thấy thì giữ nguyên. */
+  private async syncFromStage(stageID: string) {
+    const row = await lastDimRow(this.qcinsService, this.headerID, stageID);
+    if (row && this.iqcDFID === stageID) { // user chưa đổi công đoạn trong lúc chờ
+      const checkID = row.iqcCheckID ?? row.IQCCheckID;
+      const checkName = row.iqcCheckName ?? row.IQCCheckName;
+      const isOther = checkID === 'STEP34';
+      this.model = Object.assign({}, this.model, { iqcCheckID: checkID });
+      this.iqcCheckID = isOther ? { iqcCheckID: 'STEP34', iqcCheckName: 'Khác' } : { iqcCheckID: checkID, iqcCheckName: checkName };
+      this.description = isOther ? checkName : '';
+      this.auto.add('checkID');
+    }
+    await this.syncStandards();
+  }
+
+  /** Điền tiêu chuẩn theo lịch sử cùng công đoạn + hạng mục (ưu tiên phiếu này → cùng sản phẩm). */
+  private async syncStandards() {
+    const stageID = this.iqcDFID;
+    const content = this.model.iqcCheckingContent;
+    if (!stageID || !content) return;
+    const row = await lastDimRow(this.qcinsService, this.headerID, stageID, content);
+    if (!row || this.iqcDFID !== stageID || this.model.iqcCheckingContent !== content) return;
+    const s = dimStandards(row);
+    this.iqcStandardMin = s.min;
+    this.iqcStandardMax = s.max;
+    this.iqcStandardTarget = s.target;
+    // chỉ tô ô có giá trị; ô bị khoá (để trống) không tô
+    (['min', 'max', 'target'] as const).forEach(k => hasValue(s[k]) ? this.auto.add(k) : this.auto.delete(k));
+    this.autoCheckResult();
   }
 
   clearStage() {
@@ -261,6 +321,7 @@ export class EditDimComponent implements OnInit {
         this.model = Object.assign({}, this.model, {
           iqcCheckID: dataReturned.data.iqcCheckID,
         });
+        this.auto.delete('checkID');
       }
     });
     
@@ -280,6 +341,8 @@ export class EditDimComponent implements OnInit {
         this.model = Object.assign({}, this.model, {
           iqcCheckingContent: dataReturned.data.iqcCheckingContent,
         });
+        this.checkingContentDisplay = formatCheckingContent(dataReturned.data.iqcCheckingContent, dataReturned.data.description);
+        this.syncStandards();
       }
     });
     
@@ -292,20 +355,44 @@ export class EditDimComponent implements OnInit {
     this.model.iqcCheckID = '';
     this.iqcCheckID = null;
     this.description = '';
+    this.auto.delete('checkID');
   }
 
   clearCheckingContent() {
     this.model.iqcCheckingContent = '';
     this.iqcCheckingContent = null;
+    this.checkingContentDisplay = '';
+  }
+
+  onCheckingContentTyped(value: string) {
+    this.checkingContentDisplay = value;
+    this.model.iqcCheckingContent = value;
+    this.iqcCheckingContent = null;
+  }
+
+  get useExactStandard(): boolean {
+    return hasValue(this.iqcStandardTarget);
+  }
+
+  get useMinMax(): boolean {
+    return hasValue(this.iqcStandardMin) || hasValue(this.iqcStandardMax);
+  }
+
+  clearStandard() {
+    this.iqcStandardTarget = '';
+    this.auto.delete('target');
+    this.autoCheckResult();
   }
 
   clearStandardMin() {
     this.iqcStandardMin = '';
+    this.auto.delete('min');
     this.autoCheckResult();
   }
 
   clearStandardMax() {
     this.iqcStandardMax = '';
+    this.auto.delete('max');
     this.autoCheckResult();
   }
 
@@ -342,13 +429,6 @@ export class EditDimComponent implements OnInit {
     this.autoCheckResult();
   }
 
-  clearEvalueResult() {
-    this.autoCheckResult();
-    if (!this.iqcEvalueResult) {
-      this.iqcEvalueResult = 'OK';
-    }
-  }
-
   autoCheckResult() {
     this.iqcEvalueResult = evaluateDimResult(
       this.iqcStandardMin,
@@ -359,12 +439,49 @@ export class EditDimComponent implements OnInit {
         this.iqcEvalueActual3,
         this.iqcEvalueActual4,
         this.iqcEvalueActual5,
-      ]
+      ],
+      this.iqcStandardTarget
     );
+  }
+
+  isNg(val: any): boolean {
+    return isActualValueNg(this.iqcStandardMin, this.iqcStandardMax, val, this.iqcStandardTarget);
+  }
+
+  private validateDim(): boolean {
+    if (!hasValue(this.model.iqcCheckingContent)) {
+      this.utilityService.showToast('Nhập Hạng mục kiểm tra', this.utilityService.toastType.error);
+      return false;
+    }
+    if (this.iqcCheckState == null) {
+      this.utilityService.showToast('Chọn Trạng thái kiểm tra', this.utilityService.toastType.error);
+      return false;
+    }
+    const actuals = [this.iqcEvalueActual1, this.iqcEvalueActual2, this.iqcEvalueActual3, this.iqcEvalueActual4, this.iqcEvalueActual5];
+    if (!actuals.some(hasValue)) {
+      this.utilityService.showToast('Nhập ít nhất một giá trị Thực tế kiểm tra', this.utilityService.toastType.error);
+      return false;
+    }
+    const invalid = invalidNumberFields({
+      'Tiêu chuẩn MIN': this.iqcStandardMin,
+      'Tiêu chuẩn MAX': this.iqcStandardMax,
+      'Tiêu chuẩn': this.iqcStandardTarget,
+      'Thực tế 1': actuals[0],
+      'Thực tế 2': actuals[1],
+      'Thực tế 3': actuals[2],
+      'Thực tế 4': actuals[3],
+      'Thực tế 5': actuals[4],
+    });
+    if (invalid.length) {
+      this.utilityService.showToast('Giá trị không hợp lệ: ' + invalid.join(', '), this.utilityService.toastType.error);
+      return false;
+    }
+    return true;
   }
 
   async onSubmit() {
     if (this.submitting) return;
+    if (!this.validateDim()) return;
     if (!this.iqcEvalueResult) {
       this.autoCheckResult();
     }
@@ -389,8 +506,9 @@ export class EditDimComponent implements OnInit {
       this.iqcEvalueActual5
     ];
 
+    let i = 0;
     try {
-      for (let i = 0; i < 5; i++) {
+      for (i = 0; i < 5; i++) {
         const val = evalues[i];
         const currentAutoID = this.autoIDs[i];
 
@@ -398,7 +516,7 @@ export class EditDimComponent implements OnInit {
           await this.qcinsService.EditDimQC(
             currentAutoID, checkIDValue, this.iqcDFID, this.iqcStandardMin, this.iqcStandardMax, val,
             this.iqcEvalueResult, this.iqcPeriodTime, checkingContentStr, this.iqcDeviceID, this.iqcMeasuringToolID,
-            this.iqcShiftID, this.lastmodifiedBy, this.lastmodifiedDate, checkNameValue, this.iqcCutterID, this.iqcCheckState
+            this.iqcShiftID, this.lastmodifiedBy, this.lastmodifiedDate, checkNameValue, this.iqcCutterID, this.iqcCheckState, this.iqcStandardTarget, this.iqcNote
           );
         } else if (val !== null && val !== undefined && val !== '') {
           await this.qcinsService.SaveDimQC(
@@ -409,12 +527,16 @@ export class EditDimComponent implements OnInit {
             i === 3 ? val : null,
             i === 4 ? val : null,
             this.iqcEvalueResult, this.iqcPeriodTime, checkingContentStr, this.iqcDeviceID, this.iqcMeasuringToolID,
-            this.iqcShiftID, this.lastmodifiedBy, this.originalCreatedDate || this.lastmodifiedDate, checkNameValue, this.iqcCutterID, this.iqcCheckState, false
+            this.iqcShiftID, this.lastmodifiedBy, this.originalCreatedDate || this.lastmodifiedDate, checkNameValue, this.iqcCutterID, this.iqcCheckState, false, undefined, this.iqcStandardTarget, this.iqcNote
           );
         }
       }
     } catch (e) {
-      console.error('Error saving checks:', e);
+      showQcError(this.utilityService, e, `Lưu Thực tế kiểm tra ${i + 1}` + (i > 0 ? ' (các giá trị trước đã lưu)' : ''));
+      // Lấy lại autoID từ server: giá trị vừa lưu thành công sẽ được sửa chứ không chèn trùng khi bấm Lưu lại
+      const rows = await this.qcinsService.GetListDimAutoID(this.headerID, this.autoID).catch(() => null);
+      if (rows) this.autoIDs = rows.map(r => r.autoID ?? r.AutoID);
+      return;
     } finally {
       this.submitting = false;
     }

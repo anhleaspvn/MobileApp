@@ -5,26 +5,15 @@
         <ion-icon slot="icon-only" ios="chevron-back-outline" md="arrow-back-outline" size="default"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title class="ion-text-center">Tạo mới ngoại quan</ion-title>
+    <ion-title class="ion-text-center">{{ copyFrom ? 'Nhân bản' : 'Tạo mới' }} ngoại quan</ion-title>
   </ion-toolbar>
 </ion-header>
-<ion-content>
+<ion-content appEnterNext>
   <div class="form-row">
-    <mat-form-field appearance="fill">
-      <mat-label>Mã nội dung</mat-label>
-      <input matInput name="iqcCheckID" [(ngModel)]="model.iqcCheckID" 
-      (focus)="openStageExsFilterModal()" required>
-      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearCheckID(); $event.stopPropagation()">
-        <mat-icon>clear</mat-icon>
-      </button>
-    </mat-form-field>
-    <mat-form-field appearance="fill" *ngIf="model.iqcCheckID === 'STEP34'">
-      <mat-label>Tên nội dung khác</mat-label>
-      <input matInput name="customCheckName" [(ngModel)]="customCheckName" required>
-    </mat-form-field>
+    <div class="auto-legend" *ngIf="auto.size">Ô màu xanh: app tự điền, kiểm tra lại trước khi lưu</div>
     <mat-form-field appearance="fill">
       <mat-label>Mã công đoạn</mat-label>
-      <input matInput name="iqcCheckCont" [(ngModel)]="iqcCheckCont" (focus)="openStageFilterModal()" required readonly>
+      <input matInput name="iqcCheckCont" [(ngModel)]="iqcCheckCont" data-skip-next (focus)="openStageFilterModal()" required readonly>
       <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearStage(); $event.stopPropagation()">
         <mat-icon>clear</mat-icon>
       </button>
@@ -33,14 +22,70 @@
       <mat-label>Tên công đoạn</mat-label>
       <input matInput name="stageName" [(ngModel)]="stageName" readonly>
     </mat-form-field>
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('checkID')">
+      <mat-label>Mã nội dung</mat-label>
+      <input matInput name="iqcCheckID" [(ngModel)]="model.iqcCheckID" 
+      data-skip-next (focus)="openStageExsFilterModal()" required>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearCheckID(); $event.stopPropagation()">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-form-field>
+    <mat-form-field appearance="fill" *ngIf="model.iqcCheckID === 'STEP34'" [class.auto-filled]="auto.has('checkID')">
+      <mat-label>Tên nội dung khác</mat-label>
+      <input matInput name="customCheckName" [(ngModel)]="customCheckName" (ngModelChange)="auto.delete('checkID')" required>
+    </mat-form-field>
     <mat-form-field appearance="fill">
-      <mat-label>Số lượng mẫu</mat-label>
-      <input matInput name="iqcTemplateQuantity" [(ngModel)]="iqcTemplateQuantity" required>
-      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearTemplateQuantity(); $event.stopPropagation()">
+      <mat-label>Hạng mục kiểm tra</mat-label>
+      <mat-select [(ngModel)]="iqcCheckingContent">
+        <mat-option value="">-- Không chọn --</mat-option>
+        <mat-option *ngFor="let c of exinsContents" [value]="c.contentID">{{ c.contentName }}</mat-option>
+      </mat-select>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="iqcCheckingContent = ''; $event.stopPropagation()">
         <mat-icon>clear</mat-icon>
       </button>
     </mat-form-field>
     <mat-form-field appearance="fill">
+      <mat-label>Trạng thái kiểm tra</mat-label>
+      <mat-select [(ngModel)]="iqcCheckState" (selectionChange)="onCheckStateChange()">
+        <mat-option value="">-- Trống --</mat-option>
+        <mat-option value="SC">SC</mat-option>
+        <mat-option value="CC">CC</mat-option>
+        <mat-option value="HI">HI</mat-option>
+        <mat-option value="OS">OS</mat-option>
+      </mat-select>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="iqcCheckState = ''; onCheckStateChange(); $event.stopPropagation()">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-form-field>
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('qty')">
+      <mat-label>Số lượng mẫu</mat-label>
+      <input matInput name="iqcTemplateQuantity" inputmode="numeric" [(ngModel)]="iqcTemplateQuantity" (ngModelChange)="auto.delete('qty')" required>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearTemplateQuantity(); $event.stopPropagation()">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-form-field>
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('shift')">
+      <mat-label>Chọn ca</mat-label>
+      <mat-select [(ngModel)]="iqcShiftID" (selectionChange)="auto.delete('shift'); onShiftChange()">
+        <mat-option value="DayShift">Ca ngày</mat-option>
+        <mat-option value="NightShift">Ca đêm</mat-option>
+      </mat-select>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearShiftID(); $event.stopPropagation()">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-form-field>
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('period')">
+      <mat-label>Thời gian kiểm tra</mat-label>
+      <mat-select [(ngModel)]="iqcPeriodTime" (selectionChange)="auto.delete('period')">
+        <mat-option *ngFor="let item of periodTime" [value]="item.timeFrame">
+          {{ item.timeFrame }}
+        </mat-option>
+      </mat-select>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearPeriodTime(); $event.stopPropagation()">
+        <mat-icon>clear</mat-icon>
+      </button>
+    </mat-form-field>
+    <mat-form-field appearance="fill" [class.result-ok]="iqcEvalueResult === 'OK'" [class.result-ng]="iqcEvalueResult === 'NG'">
       <mat-label>Kết quả kiểm tra</mat-label>
       <mat-select [(ngModel)]="iqcEvalueResult">
         <mat-option value="OK">OK</mat-option>
@@ -51,36 +96,9 @@
       </button>
     </mat-form-field>
     <mat-form-field appearance="fill">
-      <mat-label>Chọn ca</mat-label>
-      <mat-select [(ngModel)]="iqcShiftID" (selectionChange)="onShiftChange()">
-        <mat-option value="DayShift">Ca ngày</mat-option>
-        <mat-option value="NightShift">Ca đêm</mat-option>
-      </mat-select>
-      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearShiftID(); $event.stopPropagation()">
-        <mat-icon>clear</mat-icon>
-      </button>
-    </mat-form-field>
-    <mat-form-field appearance="fill">
-      <mat-label>Thời gian kiểm tra</mat-label>
-      <mat-select [(ngModel)]="iqcPeriodTime">
-        <mat-option *ngFor="let item of periodTime" [value]="item.timeFrame">
-          {{ item.timeFrame }}
-        </mat-option>
-      </mat-select>
-      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="clearPeriodTime(); $event.stopPropagation()">
-        <mat-icon>clear</mat-icon>
-      </button>
-    </mat-form-field>
-    <mat-form-field appearance="fill">
-      <mat-label>Trạng thái kiểm tra</mat-label>
-      <mat-select [(ngModel)]="iqcCheckState">
-        <mat-option value="">-- Trống --</mat-option>
-        <mat-option value="SC">SC</mat-option>
-        <mat-option value="CC">CC</mat-option>
-        <mat-option value="HI">HI</mat-option>
-        <mat-option value="OS">OS</mat-option>
-      </mat-select>
-      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="iqcCheckState = ''; $event.stopPropagation()">
+      <mat-label>Ghi chú</mat-label>
+      <textarea matInput name="iqcNote" [(ngModel)]="iqcNote" rows="2" maxlength="500"></textarea>
+      <button style="font-size: 18px;" mat-icon-button matSuffix (click)="iqcNote = ''; $event.stopPropagation()">
         <mat-icon>clear</mat-icon>
       </button>
     </mat-form-field>

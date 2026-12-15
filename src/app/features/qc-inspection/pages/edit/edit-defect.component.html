@@ -8,7 +8,7 @@
     <ion-title class="ion-text-center">Chỉnh sửa Defects</ion-title>
   </ion-toolbar>
 </ion-header>
-<ion-content>
+<ion-content appEnterNext>
   <div class="form-row">
     <mat-form-field appearance="fill">
       <mat-label>Mã Defect</mat-label>
@@ -21,7 +21,7 @@
     </mat-form-field>
     <mat-form-field appearance="fill">
       <mat-label>Số lượng</mat-label>
-      <input matInput name="defectQuantity" [(ngModel)]="defectQuantity" required>
+      <input matInput name="defectQuantity" inputmode="numeric" [(ngModel)]="defectQuantity" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>

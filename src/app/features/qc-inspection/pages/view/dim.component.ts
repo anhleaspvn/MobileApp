@@ -1,9 +1,11 @@
-﻿import { Component, OnInit } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { ApiParameter, UtilityService } from 'src/app/shared';
 import { aspPermission, IdentityService } from 'src/app/core';
 import { QcinsService } from '../../data-access/qcins.service';
 import { AlertController, ModalController } from '@ionic/angular';
 import { ActivatedRoute, Router } from '@angular/router';
+import { formatCheckingContent, isActualValueNg } from '../../utils/qc-eval.util';
+import { showQcError } from '../../utils/qc-error.util';
 
 @Component({
   selector: 'app-dim',
@@ -19,7 +21,7 @@ export class DimComponent implements OnInit {
   autoID: any;
   data: any[];
   totalCount: number = 0;
-  colWidths: number[] = [120, 100, 120, 130, 130, 120, 90, 90, 90, 100, 80, 80, 80, 80, 80, 140];
+  colWidths: number[] = [120, 100, 160, 130, 130, 120, 90, 90, 90, 90, 100, 80, 80, 80, 80, 80, 140, 200];
 
   reportsBL: any[] = [];
   loading: boolean = true;
@@ -27,6 +29,7 @@ export class DimComponent implements OnInit {
   constructor(
     private qcinsService : QcinsService,
     private alertController: AlertController,
+    private utilityService: UtilityService,
     private route: ActivatedRoute,
     private router: Router
   ) {
@@ -35,6 +38,14 @@ export class DimComponent implements OnInit {
 
   checkState: string = '';
   isLocked: boolean = false;
+
+  isValNg(min: any, max: any, val: any, standard?: any): boolean {
+    return isActualValueNg(min, max, val, standard);
+  }
+
+  formatContent(item: any): string {
+    return formatCheckingContent(item.iqcCheckingContent, item.iqcCheckingContentDesc);
+  }
 
   ngOnInit() {
     this.getList();
@@ -60,15 +71,19 @@ export class DimComponent implements OnInit {
 
   loadMoreData(event, refresh: boolean = false) {
     setTimeout(async () => {
-      await this.getList(refresh);
-      event.target.complete();
+      await this.getList(refresh).finally(() => event.target.complete());
     }, 20);
   }
 
   async getList(isLoading: boolean = true) {
     this.loading = isLoading;
-    var res = await this.qcinsService.GetListDimDetail(this.headerID).finally(() => this.loading = false);
-    this.data = res;
+    try {
+      this.data = await this.qcinsService.GetListDimDetail(this.headerID);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải danh sách Dim');
+    } finally {
+      this.loading = false;
+    }
   }
   
   onDateChange() {
@@ -94,10 +109,14 @@ export class DimComponent implements OnInit {
         {
           text: 'Xác nhận',
           handler: async () => {
-            const check = await this.qcinsService.DeleteDimQC(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            try {
+              await this.qcinsService.DeleteDimQC(item);
+            } catch (err) {
+              showQcError(this.utilityService, err, 'Xoá dòng Dim');
+              return;
+            }
+            this.utilityService.showToast('Đã xoá');
+            this.getList();
           }
         }
       ]
@@ -112,5 +131,11 @@ export class DimComponent implements OnInit {
         "components/qcinspection/edit-dim/" + autoID + "/" + headerID
       );
     }
+  }
+
+  /** Mở form tạo mới, điền sẵn phần khuôn của dòng này (create-dim đọc queryParam copyFrom) */
+  duplicate(item: any) {
+    const autoID = item.autoID ?? item.AutoID ?? item.autoId;
+    this.router.navigate(['components/qcinspection/create-dim', this.headerID], { queryParams: { copyFrom: autoID } });
   }
 }

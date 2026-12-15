@@ -1,0 +1,93 @@
+<ion-header>
+  <ion-toolbar color="asp">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" routerLink="/tabs/home">
+        <ion-icon slot="icon-only" ios="chevron-back-outline" md="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title>GIẤY CÂN ONLINE</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="getList(false, $event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <ion-fab *ngIf="can('canNew')" vertical="bottom" horizontal="end" slot="fixed">
+    <ion-fab-button routerLink="/components/weighingslip/create" color="asp">
+      <ion-icon name="add" size="large"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+
+  <div class="filters">
+    <mat-form-field appearance="fill">
+      <mat-label>Ngày đóng thùng</mat-label>
+      <mat-date-range-input [max]="today" [rangePicker]="picker" (click)="picker.open()">
+        <input matStartDate [(ngModel)]="fromDate" disabled placeholder="Từ ngày">
+        <input matEndDate [(ngModel)]="toDate" (dateChange)="onDateChange()" disabled placeholder="Đến ngày">
+      </mat-date-range-input>
+      <mat-datepicker-toggle matSuffix [for]="picker" [disabled]="loading"></mat-datepicker-toggle>
+      <mat-date-range-picker touchUi #picker [disabled]="loading"></mat-date-range-picker>
+    </mat-form-field>
+    <app-asp-search [aspModel]="searchTerm" [animated]="true" [debounce]="500" (aspModelChange)="onSearchChange($event)"
+      placeholder="Tìm LSX, mã SP, MSNV..."></app-asp-search>
+  </div>
+
+  <div *ngIf="canOQC && !noPermission" class="oqc-filter">
+    <mat-slide-toggle [(ngModel)]="onlyWaitingOQC" color="primary">Chỉ phiếu chờ OQC</mat-slide-toggle>
+  </div>
+
+  <div *ngIf="noPermission" class="ion-padding ion-text-center no-perm">
+    <ion-icon name="lock-closed-outline" size="large" color="medium"></ion-icon>
+    <p>Bạn chưa được cấp quyền xem giấy cân.<br>Liên hệ IT cấp quyền <b>EMES_WEIGHSLIP_TAB</b> trên phân quyền LinkQ.</p>
+  </div>
+
+  <ng-container *ngIf="!loading && !noPermission; else sk">
+    <ion-list class="list-card">
+      <ion-item *ngFor="let item of view; trackBy: trackBy" [class.cancelled]="isCancelled(item)">
+        <ion-label class="ion-text-wrap" (click)="edit(item)">
+          <h2><b>{{ item.woDocNo }}</b> · {{ item.productID }}</h2>
+          <p>{{ item.cusPartNo }} <span *ngIf="item.customerID">· {{ item.customerID }}</span> · Line {{ item.lineID }}</p>
+          <p>
+            Ngày {{ item.packDate | date: 'dd/MM/yyyy' }} · NV {{ item.packerEmpID }}<span *ngIf="item.scaleID"> · Cân {{ item.scaleID }}</span>
+            · <b>{{ item.totalCartons | number }} thùng / {{ item.totalQty | number }} pcs</b>
+            <span class="acc">· Tích luỹ LSX {{ item.accumulatedQty | number }} / {{ item.orderQty | number }}</span>
+            <span *ngIf="item.noAccumulate" class="no-acc">· Không cần tích luỹ</span>
+          </p>
+          <p *ngIf="isCancelled(item)" class="cancel-note">{{ isWrong(item) ? 'Báo sai' : 'Huỷ' }} bởi {{ item.cancelledEmpID ? item.cancelledEmpID + ' ' + item.cancelledEmpName : item.cancelledBy }} {{ item.cancelledDate | date: 'dd/MM HH:mm' }}: {{ item.cancelReason }}</p>
+          <p *ngIf="oqcStatus(item)" class="oqc-note" [class.fail]="oqcStatus(item) === 2">
+            OQC {{ oqcStatus(item) === 1 ? 'PASS' : 'FAIL' }} · {{ item.oqcEmpID }} {{ item.oqcEmpName }} {{ item.oqcDate | date: 'dd/MM HH:mm' }}<span *ngIf="item.oqcNote"> · {{ item.oqcNote }}</span>
+          </p>
+          <p *ngIf="status(item) === 1 && item.approvedBy" class="approve-note">Duyệt bởi {{ item.approvedEmpID ? item.approvedEmpID + ' ' + item.approvedEmpName : item.approvedBy }} {{ item.approvedDate | date: 'dd/MM HH:mm' }}</p>
+        </ion-label>
+        <ion-button slot="end" *ngIf="canOQC && isWaitingOQC(item)" color="tertiary" size="small" (click)="oqc(item)">
+          <ion-icon slot="start" name="shield-checkmark-outline"></ion-icon>OQC
+        </ion-button>
+        <ion-button slot="end" *ngIf="canApprove && isPending(item)" color="success" size="small" (click)="approve(item)">
+          <ion-icon slot="start" name="checkmark-done-outline"></ion-icon>Duyệt
+        </ion-button>
+        <ion-badge slot="end" [color]="labelBadge(item).color"
+                   [class.oqc-pass]="oqcStatus(item) === 1" [class.oqc-fail]="oqcStatus(item) === 2">
+          <ion-icon *ngIf="oqcStatus(item)" [name]="oqcStatus(item) === 1 ? 'checkmark-circle' : 'close-circle'"></ion-icon>
+          {{ labelBadge(item).text }}
+        </ion-badge>
+        <ion-button slot="end" fill="clear" color="medium" [matMenuTriggerFor]="menu">
+          <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+        </ion-button>
+        <mat-menu #menu="matMenu">
+          <button mat-menu-item *ngIf="canApprove && isPending(item)" (click)="approve(item)"><mat-icon>done_all</mat-icon><span>Duyệt</span></button>
+          <button mat-menu-item *ngIf="oqcStatus(item) || isWaitingOQC(item)" (click)="oqc(item)"><mat-icon>verified</mat-icon><span>{{ oqcStatus(item) ? 'Xem kết quả OQC' : 'OQC' }}</span></button>
+          <button mat-menu-item [disabled]="!canCopyItem(item)" (click)="copy(item)"><mat-icon>content_copy</mat-icon><span>Sao chép</span></button>
+          <button mat-menu-item (click)="edit(item)"><mat-icon>{{ canEditItem(item) ? 'edit' : 'visibility' }}</mat-icon><span>{{ canEditItem(item) ? 'Sửa' : 'Xem' }}</span></button>
+          <button mat-menu-item *ngIf="canApprove && !canMarkWrongItem(item)" [disabled]="!canCancelItem(item)" (click)="cancel(item)"><mat-icon>block</mat-icon><span>Huỷ phiếu</span></button>
+          <button mat-menu-item *ngIf="canMarkWrongItem(item)" (click)="markWrong(item)"><mat-icon>report</mat-icon><span>Báo phiếu sai & sao chép</span></button>
+        </mat-menu>
+      </ion-item>
+      <ion-item *ngIf="view.length === 0" lines="none">
+        <ion-label color="medium" class="ion-text-center">{{ onlyWaitingOQC ? 'Không có phiếu chờ OQC trong khoảng ngày này' : 'Chưa có giấy cân trong khoảng ngày này' }}</ion-label>
+      </ion-item>
+    </ion-list>
+  </ng-container>
+  <ng-template #sk><asp-skeleton *ngIf="!noPermission"></asp-skeleton></ng-template>
+</ion-content>

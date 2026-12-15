@@ -13,6 +13,7 @@ export class QcinsService {
     GetListDimAutoID: "/QcInspection/GetListDimAutoID",
     GetListExinsAutoID: "/QcInspection/GetListExinsAutoID",
     GetPeriodTime: "/QcInspection/GetPeriodTime",
+    GetLastByStage: "/QcInspection/GetLastByStage",
     GetExinsInsInfo: "/QcInspection/GetExinsInsInfo",
     GetWODocNoListByLine: "/QcInspection/GetWODocNoListByLine",
     GetListDetailDefect: "/QcInspection/GetListDetailDefect",
@@ -20,6 +21,7 @@ export class QcinsService {
     GetProdStatus: "/QcInspection/GetProdStatusQC",
     GetCheckState: "/QcInspection/GetCheckStateQC",
     GetCheckList: "/QcInspection/GetCheckListQC",
+    GetExinsContentList: "/QcInspection/GetExinsContentList",
     GetStageExs: "/QcInspection/GetStageExs",
     GetASPStageExList: "/QcInspection/GetASPStageExList",
     GetASPDeviceList: "/QcInspection/GetASPDeviceList",
@@ -118,6 +120,19 @@ export class QcinsService {
   }
 
 
+  /** Dòng mới nhất (0 hoặc 1 phần tử) của công đoạn; checkType 'EXINS' | 'DIM'.
+   *  headerID: ưu tiên phiếu này rồi phiếu cùng sản phẩm; checkingContent: Dim lọc theo hạng mục. */
+  async GetLastByStage(stageID: string, checkType: 'EXINS' | 'DIM' = 'EXINS', headerID?: any, checkingContent?: string): Promise<any[]> {
+    const params = {
+      stageID: stageID,
+      checkType: checkType,
+      headerID: headerID ?? '',
+      checkingContent: checkingContent ?? ''
+    };
+    const res = await this.apiService.post(this.urlSegement.GetLastByStage, params);
+    return res;
+  }
+
   async GetExinsInsInfo(headerId: any): Promise<any> {
     const params = {
       headerId : headerId
@@ -146,6 +161,12 @@ export class QcinsService {
       id : id
     };
     const res = await this.apiService.get(this.urlSegement.GetCheckState);
+    return res;
+  }
+
+  /** Hạng mục kiểm tra cho Ngoại quan: [{ contentID, contentName }] */
+  async GetExinsContentList(): Promise<any[]> {
+    const res = await this.apiService.post(this.urlSegement.GetExinsContentList, {});
     return res;
   }
 
@@ -219,7 +240,7 @@ export class QcinsService {
 
   async EditDimQC(autoID:any, iqcCheckID: any, iqcDFID: any, iqcStandardMin: any, iqcStandardMax: any,
     iqcEvalueActual: any, iqcEvalueResult: any, iqcEvalueCheckTime: any, iqcCheckingContent: any,
-    iqcDeviceID: any, iqcMeasuringToolID: any, iqcShiftID: any, lastmodifiedBy: any, lastmodifiedDate: any, iqcCheckName: any, iqcCutterID?: any, checkState?: any): Promise<any>{
+    iqcDeviceID: any, iqcMeasuringToolID: any, iqcShiftID: any, lastmodifiedBy: any, lastmodifiedDate: any, iqcCheckName: any, iqcCutterID?: any, checkState?: any, iqcStandardTarget?: any, iqcNote?: any): Promise<any>{
     const params = {
       autoID: autoID,
       iqcCheckID : iqcCheckID,
@@ -227,6 +248,8 @@ export class QcinsService {
       iqcDFID: iqcDFID,
       iqcStandardMin: iqcStandardMin,
       iqcStandardMax: iqcStandardMax,
+      iqcStandardTarget: iqcStandardTarget ?? '',
+      iqcNote: iqcNote ?? '',
       iqcEvalueActual: iqcEvalueActual,
       iqcEvalueResult: iqcEvalueResult,
       iqcEvalueCheckTime: iqcEvalueCheckTime,
@@ -245,7 +268,7 @@ export class QcinsService {
   }
 
   async EditExinsQC(autoID: any, iqcCheckID: any, iqcCheckCont: any, iqcTemplateQuantity: any,
-                    iqcEvalueResult: any, iqcPeriodTime: any, iqcShiftID: any, lastModifiedBy: any, lastModifiedDate: any, iqcCheckName?: any, checkState?: any): Promise<any>{
+                    iqcEvalueResult: any, iqcPeriodTime: any, iqcShiftID: any, lastModifiedBy: any, lastModifiedDate: any, iqcCheckName?: any, checkState?: any, iqcNote?: any, iqcCheckingContent?: string): Promise<any>{
     const params = {
       autoID: autoID,
       iqcCheckID: iqcCheckID,
@@ -257,7 +280,10 @@ export class QcinsService {
       lastModifiedBy: lastModifiedBy,
       lastModifiedDate: lastModifiedDate,
       iqcCheckName: iqcCheckName,
-      checkState: checkState
+      checkState: checkState,
+      iqcNote: iqcNote ?? '',
+      // undefined bị bỏ khỏi JSON -> server giữ nguyên; '' = xoá hạng mục
+      iqcCheckingContent: iqcCheckingContent
     };
 
     const res = await this.apiService.post(this.urlSegement.EditExinsQC, params);
@@ -265,7 +291,7 @@ export class QcinsService {
   }
 
   async SaveExinsQC(headerID: any, iqcCheckID: any, iqcCheckCont: any, iqcTemplateQuantity: any, iqcEvalueResult: any
-    ,iqcPeriodTime: any, iqcDefect: any, iqcShiftID: any, createdBy: any, createdDate: any, iqcCheckName?: any, checkState?: any, idempotencyKey?: string
+    ,iqcPeriodTime: any, iqcDefect: any, iqcShiftID: any, createdBy: any, createdDate: any, iqcCheckName?: any, checkState?: any, idempotencyKey?: string, iqcNote?: any, iqcCheckingContent?: string
   ):Promise<any>{
     const params = {
       headerID : headerID,
@@ -279,7 +305,9 @@ export class QcinsService {
       createdBy: createdBy,
       createdDate: createdDate,
       iqcCheckName: iqcCheckName,
-      checkState: checkState
+      checkState: checkState,
+      iqcNote: iqcNote ?? '',
+      iqcCheckingContent: iqcCheckingContent ?? ''
     };
     const res = await this.apiService.post(this.urlSegement.SaveExinsQC, params, { idempotencyKey });
     return res;
@@ -317,7 +345,7 @@ export class QcinsService {
   async SaveDimQC(headerID: any, iqcCheckID: any, iqcDFID: any, iqcStandardMin: any, iqcStandardMax: any,
           iqcEvalueActual1: any, iqcEvalueActual2: any, iqcEvalueActual3: any, iqcEvalueActual4: any, iqcEvalueActual5: any, 
           iqcEvalueResult: any, iqcEvalueCheckTime: any, iqcCheckingContent: any,
-          iqcDeviceID: any, iqcMeasuringToolID: any, iqcShiftID: any, createdBy: any, createdDate: any, iqcCheckName: any, iqcCutterID?: any, checkState?: any, isNewGroup?: boolean, idempotencyKey?: string):Promise<any>{
+          iqcDeviceID: any, iqcMeasuringToolID: any, iqcShiftID: any, createdBy: any, createdDate: any, iqcCheckName: any, iqcCutterID?: any, checkState?: any, isNewGroup?: boolean, idempotencyKey?: string, iqcStandardTarget?: any, iqcNote?: any):Promise<any>{
     const params = {
       headerID: headerID,
       iqcCheckID: iqcCheckID,
@@ -325,6 +353,8 @@ export class QcinsService {
       iqcDFID: iqcDFID,
       iqcStandardMin: iqcStandardMin,
       iqcStandardMax: iqcStandardMax,
+      iqcStandardTarget: iqcStandardTarget ?? '',
+      iqcNote: iqcNote ?? '',
       iqcEvalueActual1: iqcEvalueActual1,
       iqcEvalueActual2: iqcEvalueActual2,
       iqcEvalueActual3: iqcEvalueActual3,

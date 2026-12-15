@@ -16,7 +16,7 @@
     <ion-col size="6">
         <mat-form-field appearance="fill">
             <mat-label>Thời gian dừng máy</mat-label>
-            <input [readonly]="is_QC" matInput name="loss_ThoiGian" [(ngModel)]="model.loss_ThoiGian"
+            <input [readonly]="is_QC" matInput inputmode="numeric" name="loss_ThoiGian" [(ngModel)]="model.loss_ThoiGian"
             currencyMask [options]="currencyMask">
         </mat-form-field>
     </ion-col>

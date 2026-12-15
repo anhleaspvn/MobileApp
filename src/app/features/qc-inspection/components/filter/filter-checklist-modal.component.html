@@ -17,7 +17,7 @@
       <ion-radio-group [(ngModel)]="radioModel">
         <ion-item *ngFor="let item of checkList">
           <ion-label class="ion-text-wrap">
-            <h3>{{item.iqcCheckingContent}}</h3>
+            <h3>{{item.iqcCheckingContent}}<span *ngIf="item.description && item.description !== item.iqcCheckingContent"> - {{item.description}}</span></h3>
           </ion-label>
           <ion-radio [value]="item.iqcCheckingContent" color="asp" slot="start" (click)="onChangeRadio(item)"></ion-radio>
         </ion-item>
@@ -30,5 +30,5 @@
   </ng-template>
 </ion-content>
 <ion-footer>
-  <ion-button (click)="closeModal()">ĐÓNG</ion-button>
+  <ion-button (click)="closeModal()">Đóng</ion-button>
 </ion-footer>

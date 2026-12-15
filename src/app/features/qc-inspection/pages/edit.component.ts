@@ -7,6 +7,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { FilterProdstatusModalComponent } from '../components/filter/filter-prodstatus-modal.component';
 import { FilterCheckstateModalComponent } from '../components/filter/filter-checkstate-modal.component';
 import * as moment from 'moment';
+import { showQcError } from '../utils/qc-error.util';
 
 @Component({
   selector: 'app-edit',
@@ -87,6 +88,7 @@ export class EditComponent implements OnInit {
     this.submitting = true;
     const res = await this.qcinsService
       .EditHeaderQC(this.headerID, this.model.status, this.qcID, this.model.checkState, this.lastmodifiedBy, this.lastmodifiedDate)
+      .catch(err => { showQcError(this.utilityService, err, 'Lưu phiếu'); return null; })
       .finally(() => (this.submitting = false));
 
     if (res) {
@@ -105,7 +107,13 @@ export class EditComponent implements OnInit {
     return strCurrentUser;
   }
   async GetCurrentQC(){
-    const res = await this.qcinsService.GetListQCInspection(this.headerID, '1970-01-01', '2099-12-31', this.searchTerm);
+    let res;
+    try {
+      res = await this.qcinsService.GetListQCInspection(this.headerID, '1970-01-01', '2099-12-31', this.searchTerm);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải thông tin phiếu');
+      return;
+    }
     if (res && res.length > 0) {
       const current = res[0];
       this.model.status = current.prodStatus ?? current.ProdStatus;
@@ -117,7 +125,7 @@ export class EditComponent implements OnInit {
         this.router.navigateByUrl('components/qcinspection/list');
       }
     } else {
-      this.utilityService.showToast('Khong tim thay thong tin QC Inspection.');
+      this.utilityService.showToast('Không tìm thấy thông tin phiếu QC Inspection.', this.utilityService.toastType.error);
       this.router.navigateByUrl('components/qcinspection/list');
     }
   }

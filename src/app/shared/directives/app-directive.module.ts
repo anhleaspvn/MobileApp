@@ -7,6 +7,7 @@ import { aspCurrencyMaskDirective } from './asp-currency-mask.directive';
 import { InputMaxDirective, InputMinDirective } from './input-max-min.directive';
 import { LongPressDirective } from './long-press.directive';
 import { ClickStopPropagationDirective } from './click-stop-propagation.directive';
+import { EnterNextDirective } from './enter-next.directive';
 
 const dics: any[] = [
   AutofocusDirective,
@@ -15,7 +16,8 @@ const dics: any[] = [
   aspCurrencyMaskDirective,
   InputMinDirective,
   InputMaxDirective,
-  LongPressDirective
+  LongPressDirective,
+  EnterNextDirective
 ];
 
 @NgModule({

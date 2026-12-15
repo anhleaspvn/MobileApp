@@ -53,7 +53,7 @@
   <app-asp-search [(aspModel)]="searchTerm" (aspModelChange)="getList()"></app-asp-search>
   <ion-grid>
     <ng-container *ngIf="!loading; else elseTemplate">
-      <ion-list>
+      <ion-list class="list-card">
         <ion-list-header>
           <ion-label>
             <p>
@@ -126,10 +126,14 @@
             </button>
             
           </mat-menu>
+          <ion-button fill="clear" [matMenuTriggerFor]="menu" slot="end" color="medium" aria-label="Thao tác">
+            <ion-icon slot="icon-only" name="ellipsis-vertical"></ion-icon>
+          </ion-button>
         </ion-item>
       </ion-list>
     </ng-container>
 
+    <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

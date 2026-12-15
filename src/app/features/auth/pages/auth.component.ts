@@ -9,6 +9,7 @@ import { IdentityService } from 'src/app/core';
 import { UtilityService } from 'src/app/shared/utils/utility.service';
 import { Errors } from '../models/errors.model';
 import { ForgotPassWordComponent } from '../components/forgot-pass-word.component';
+import { environment } from 'src/environments/environment';
 
 @Component({
   selector: 'app-auth',
@@ -18,6 +19,8 @@ import { ForgotPassWordComponent } from '../components/forgot-pass-word.componen
 export class AuthComponent implements OnInit {
 
   year: number = new Date().getFullYear();
+  // getter: bản hybrid đổi nhãn khi chuyển đường (HYBRID · PUBLIC / LOCAL)
+  get apiLabel() { return environment.apiLabel; }
   errors: Errors = new Errors();
   submitting: boolean = false;
   errorMsg: string = '';

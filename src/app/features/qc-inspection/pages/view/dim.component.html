@@ -1,4 +1,4 @@
-﻿<ion-header [translucent]="true">
+<ion-header [translucent]="true">
   <ion-toolbar color="asp">
     <ion-buttons slot="start">
       <ion-button [fill]="'clear'" [routerLink]="['/components/qcinspection/list']">
@@ -34,14 +34,16 @@
               <ion-col [style.width.px]="colWidths[5]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="5"><b>Mã dao</b></ion-col>
               <ion-col [style.width.px]="colWidths[6]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="6"><b>TC MIN</b></ion-col>
               <ion-col [style.width.px]="colWidths[7]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="7"><b>TC MAX</b></ion-col>
-              <ion-col [style.width.px]="colWidths[8]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="8"><b>Thời gian KT</b></ion-col>
-              <ion-col [style.width.px]="colWidths[9]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="9"><b>Trạng thái KT</b></ion-col>
-              <ion-col [style.width.px]="colWidths[10]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="10"><b>Kiểm tra 1</b></ion-col>
-              <ion-col [style.width.px]="colWidths[11]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="11"><b>Kiểm tra 2</b></ion-col>
-              <ion-col [style.width.px]="colWidths[12]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="12"><b>Kiểm tra 3</b></ion-col>
-              <ion-col [style.width.px]="colWidths[13]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="13"><b>Kiểm tra 4</b></ion-col>
-              <ion-col [style.width.px]="colWidths[14]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="14"><b>Kiểm tra 5</b></ion-col>
-              <ion-col [style.width.px]="colWidths[15]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="15"><b>Phán định</b></ion-col>
+              <ion-col [style.width.px]="colWidths[8]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="8"><b>Tiêu chuẩn</b></ion-col>
+              <ion-col [style.width.px]="colWidths[9]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="9"><b>Thời gian KT</b></ion-col>
+              <ion-col [style.width.px]="colWidths[10]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="10"><b>Trạng thái KT</b></ion-col>
+              <ion-col [style.width.px]="colWidths[11]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="11"><b>Kiểm tra 1</b></ion-col>
+              <ion-col [style.width.px]="colWidths[12]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="12"><b>Kiểm tra 2</b></ion-col>
+              <ion-col [style.width.px]="colWidths[13]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="13"><b>Kiểm tra 3</b></ion-col>
+              <ion-col [style.width.px]="colWidths[14]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="14"><b>Kiểm tra 4</b></ion-col>
+              <ion-col [style.width.px]="colWidths[15]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="15"><b>Kiểm tra 5</b></ion-col>
+              <ion-col [style.width.px]="colWidths[16]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="16"><b>Phán định</b></ion-col>
+              <ion-col [style.width.px]="colWidths[17]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="17"><b>Ghi chú</b></ion-col>
             </ion-row>
           </ion-grid>
         </ion-item>
@@ -59,6 +61,10 @@
               <mat-icon>edit</mat-icon>
               <span>Sửa</span>
             </button>
+            <button mat-menu-item [disabled]="isLocked" (click)="duplicate(item)" detail="true">
+              <mat-icon>content_copy</mat-icon>
+              <span>Nhân bản</span>
+            </button>
             <button mat-menu-item [disabled]="isLocked" (click)="delete(item)" detail="true">
               <mat-icon>delete</mat-icon>
               <span>Xoá</span>
@@ -74,7 +80,7 @@
                 {{item.iqcDFID ?? item.iqcdfid}}
               </ion-col>
               <ion-col [style.width.px]="colWidths[2]" style="flex: 0 0 auto;" class="text-truncate">
-                {{item.iqcCheckingContent}}
+                {{formatContent(item)}}
               </ion-col>
               <ion-col [style.width.px]="colWidths[3]" style="flex: 0 0 auto;" class="text-monospace">
                 {{item.iqcDeviceID}}
@@ -92,30 +98,36 @@
                 {{item.iqcStandardMax | number}}
               </ion-col>
               <ion-col [style.width.px]="colWidths[8]" style="flex: 0 0 auto;">
+                {{item.iqcStandardTarget}}
+              </ion-col>
+              <ion-col [style.width.px]="colWidths[9]" style="flex: 0 0 auto;">
                 {{item.iqcEvalueCheckTime}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[9]" style="flex: 0 0 auto;" class="text-truncate">
+              <ion-col [style.width.px]="colWidths[10]" style="flex: 0 0 auto;" class="text-truncate">
                 {{item.checkState ?? item.CheckState}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[10]" style="flex: 0 0 auto;" class="text-blue font-bold">
+              <ion-col [style.width.px]="colWidths[11]" style="flex: 0 0 auto;" [ngClass]="isValNg(item.iqcStandardMin, item.iqcStandardMax, item.evalue1, item.iqcStandardTarget) ? 'text-red font-bold' : 'text-blue font-bold'">
                 {{item.evalue1}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[11]" style="flex: 0 0 auto;" class="text-blue font-bold">
+              <ion-col [style.width.px]="colWidths[12]" style="flex: 0 0 auto;" [ngClass]="isValNg(item.iqcStandardMin, item.iqcStandardMax, item.evalue2, item.iqcStandardTarget) ? 'text-red font-bold' : 'text-blue font-bold'">
                 {{item.evalue2}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[12]" style="flex: 0 0 auto;" class="text-blue font-bold">
+              <ion-col [style.width.px]="colWidths[13]" style="flex: 0 0 auto;" [ngClass]="isValNg(item.iqcStandardMin, item.iqcStandardMax, item.evalue3, item.iqcStandardTarget) ? 'text-red font-bold' : 'text-blue font-bold'">
                 {{item.evalue3}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[13]" style="flex: 0 0 auto;" class="text-blue font-bold">
+              <ion-col [style.width.px]="colWidths[14]" style="flex: 0 0 auto;" [ngClass]="isValNg(item.iqcStandardMin, item.iqcStandardMax, item.evalue4, item.iqcStandardTarget) ? 'text-red font-bold' : 'text-blue font-bold'">
                 {{item.evalue4}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[14]" style="flex: 0 0 auto;" class="text-blue font-bold">
+              <ion-col [style.width.px]="colWidths[15]" style="flex: 0 0 auto;" [ngClass]="isValNg(item.iqcStandardMin, item.iqcStandardMax, item.evalue5, item.iqcStandardTarget) ? 'text-red font-bold' : 'text-blue font-bold'">
                 {{item.evalue5}}
               </ion-col>
-              <ion-col [style.width.px]="colWidths[15]" style="flex: 0 0 auto;">
-                <span class="badge" [ngClass]="item.iqcEvalueResult === 'OK' ? 'badge-ok' : 'badge-ng'">
+              <ion-col [style.width.px]="colWidths[16]" style="flex: 0 0 auto;">
+                <span class="badge" [ngClass]="item.iqcEvalueResult === 'OK' ? 'badge-ok' : item.iqcEvalueResult === 'NG' ? 'badge-ng' : ''">
                   {{item.iqcEvalueResult}}
                 </span>
+              </ion-col>
+              <ion-col [style.width.px]="colWidths[17]" style="flex: 0 0 auto;" class="text-truncate" [title]="item.iqcNote || ''">
+                {{item.iqcNote}}
               </ion-col>
             </ion-row>
           </ion-grid>
@@ -131,7 +143,7 @@
           <ion-note slot="end">
             <span class="asp-color-medium">
               <p style="color: red;">{{item.iqcEvalueActual | number}}</p>
-              <p style="color: red;">{{item.iqcEvalueResult}}</p>
+              <p [ngClass]="item.iqcEvalueResult === 'OK' ? 'text-success' : item.iqcEvalueResult === 'NG' ? 'text-danger' : ''">{{item.iqcEvalueResult}}</p>
               <p style="color: red;">{{item.iqcEvalueCheckTime}}</p>
               <p style="color: blue">{{item.iqcDeviceID}}</p>
               <p style="color: blue">{{item.iqcMeasuringToolID}}</p>
@@ -140,6 +152,7 @@
         </ion-item>
       </ion-list>
     </ng-container>
+    <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

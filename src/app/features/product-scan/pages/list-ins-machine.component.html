@@ -39,7 +39,7 @@
    <ion-grid>
     <ng-container *ngIf="!loading; else elseTemplate">
       
-      <ion-list class="mt-0 pt-0">
+      <ion-list class="list-card mt-0 pt-0">
         <!-- <ion-item detail="false" button="false" lines="{{totalCount>0?'inset':'none'}}">
           <ion-label class="ion-no-margin ion-no-padding" >
             <p text-bold>Tổng:&nbsp;{{totalCount | number}}</p>
@@ -70,23 +70,24 @@
             <p>{{item.lineID}}</p>
           </ion-label>
           <ion-label class="ion-no-padding">
-            <h3 style="color: red"><strong>{{item.isPriorityName}}</strong></h3>
+            <h3 class="text-danger"><strong>{{item.isPriorityName}}</strong></h3>
             <p>{{item.docDate | date: 'dd/MM/yyyy'}}  </p>
             <p>{{item.techName}}</p>
             <p [style.color]="item.isComplete ? 'green' : 'red'">{{item.isCompleteName}}</p>
           </ion-label>
           <ion-note slot="end">
             <span class="asp-color-medium">
-              <!-- <p style="color: red;">{{item.prodReqQuantity | number}}</p>
-              <p style="color: red">{{item.checkState}}</p> -->
-              <p style="color: blue">{{item.materialID}}</p>
-              <p style="color: blue">{{item.requiredStatus}}</p>
+              <!-- <p class="text-danger">{{item.prodReqQuantity | number}}</p>
+              <p class="text-danger">{{item.checkState}}</p> -->
+              <p class="text-primary">{{item.materialID}}</p>
+              <p class="text-primary">{{item.requiredStatus}}</p>
               <p [style.color]="item.techApproval ? 'green' : 'red'">{{item.techApprovalName}}</p>
             </span>
           </ion-note>
         </ion-item>
       </ion-list>
     </ng-container>
+    <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

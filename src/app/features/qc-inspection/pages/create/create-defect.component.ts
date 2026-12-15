@@ -5,6 +5,7 @@ import { UtilityService } from 'src/app/shared';
 import { QcinsService } from '../../data-access/qcins.service';
 import { IdentityService } from 'src/app/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { showQcError } from '../../utils/qc-error.util';
 
 @Component({
   selector: 'app-create-defect',
@@ -77,6 +78,7 @@ export class CreateDefectComponent implements OnInit {
     if (!this.submitKey) this.submitKey = this.utilityService.newRequestId();
     const res = await this.qcinsService
       .SaveDefectExins(this.headerID, this.iqcCheckID, this.defectID, this.defectQuantity, this.defectDescription, this.createdBy, this.createdDate, this.parentAutoID, this.submitKey)
+      .catch(err => { showQcError(this.utilityService, err, 'Lưu Defect'); return null; })
       .finally(() => (this.submitting = false));
 
     if (res) {

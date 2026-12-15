@@ -5,6 +5,7 @@ import { UtilityService } from 'src/app/shared';
 import { QcinsService } from '../../data-access/qcins.service';
 import { IdentityService } from 'src/app/core';
 import { FilterQcdefectModalComponent } from '../../components/filter/filter-qcdefect-modal.component';
+import { showQcError } from '../../utils/qc-error.util';
 
 @Component({
   selector: 'app-edit-defect',
@@ -43,9 +44,17 @@ export class EditDefectComponent implements OnInit {
   }
 
   async getList() {
-    var res = await this.qcinsService.GetListEditDetailDefect(this.headerID, this.iqcCheckID, this.defectID).finally();
-    //this.model.defectID = res[0].defectID;
-    //this.defectID = this.model.defectID;
+    let res;
+    try {
+      res = await this.qcinsService.GetListEditDetailDefect(this.headerID, this.iqcCheckID, this.defectID);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải Defect cần sửa');
+      return;
+    }
+    if (!res || res.length === 0) {
+      this.utilityService.showToast('Không tìm thấy Defect cần sửa (có thể đã bị xoá)', this.utilityService.toastType.error);
+      return;
+    }
     this.defectName = res[0].defectName;
     this.defectQuantity = res[0].defectQuantity;
     this.defectDescription = res[0].defectDescription;
@@ -87,6 +96,7 @@ async openDefectFilterModal() {
     this.submitting = true;
     const res = await this.qcinsService
       .EditDefectExins(this.headerID, this.iqcCheckID, this.defectID, this.defectQuantity, this.defectDescription)
+      .catch(err => { showQcError(this.utilityService, err, 'Lưu Defect'); return null; })
       .finally(() => (this.submitting = false));
 
     if (res) {

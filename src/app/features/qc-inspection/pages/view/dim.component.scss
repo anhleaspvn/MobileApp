@@ -1,4 +1,4 @@
-﻿.table-responsive {
+.table-responsive {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   background-color: #ffffff;
@@ -52,6 +52,10 @@
   color: #3b82f6;
 }
 
+.text-red {
+  color: #ef4444;
+}
+
 .font-bold {
   font-weight: 600;
 }
@@ -91,4 +95,16 @@ ion-item:nth-child(odd) {
 
 .header-row, .data-row {
   flex-wrap: nowrap !important;
+}
+
+@media (min-width: 768px) {
+  .header-item b,
+  .data-row {
+    font-size: 14px;
+  }
+
+  .text-monospace,
+  .badge {
+    font-size: 13px;
+  }
 }

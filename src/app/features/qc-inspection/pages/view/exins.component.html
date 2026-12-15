@@ -42,6 +42,7 @@
               <ion-col [style.width.px]="colWidths[6]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="6"><b>Trạng thái KT</b></ion-col>
               <ion-col [style.width.px]="colWidths[7]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="7"><b>Mã lỗi</b></ion-col>
               <ion-col [style.width.px]="colWidths[8]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="8"><b>Mô tả lỗi</b></ion-col>
+              <ion-col [style.width.px]="colWidths[9]" style="flex: 0 0 auto;" [appColResize]="colWidths" [colIndex]="9"><b>Ghi chú</b></ion-col>
             </ion-row>
           </ion-grid>
         </ion-item>
@@ -67,6 +68,10 @@
               <mat-icon>edit</mat-icon>
               <span>Sửa</span>
             </button>
+            <button mat-menu-item [disabled]="isLocked" (click)="duplicate(item)" detail="true">
+              <mat-icon>content_copy</mat-icon>
+              <span>Nhân bản</span>
+            </button>
             <button mat-menu-item [disabled]="isLocked" (click)="delete(item)" detail="true">
               <mat-icon>delete</mat-icon>
               <span>Xoá</span>
@@ -77,6 +82,7 @@
             <ion-row class="data-row">
               <ion-col [style.width.px]="colWidths[0]" style="flex: 0 0 auto;" class="text-truncate">
                 {{item.iqcCheckName}}
+                <div *ngIf="item.iqcCheckingContentName" class="text-truncate" style="font-size: 12px; color: #1565C0;">{{item.iqcCheckingContentName}}</div>
               </ion-col>
               <ion-col [style.width.px]="colWidths[1]" style="flex: 0 0 auto;" class="text-truncate">
                 {{item.iqcCheckCont}}
@@ -88,7 +94,7 @@
                 {{item.defectQuantity}}
               </ion-col>
               <ion-col [style.width.px]="colWidths[4]" style="flex: 0 0 auto;">
-                <span class="badge" [ngClass]="item.iqcEvalueResult === 'OK' ? 'badge-ok' : 'badge-ng'">
+                <span class="badge" [ngClass]="item.iqcEvalueResult === 'OK' ? 'badge-ok' : item.iqcEvalueResult === 'NG' ? 'badge-ng' : ''">
                   {{ item.iqcEvalueResult }}
                 </span>
               </ion-col>
@@ -104,11 +110,15 @@
               <ion-col [style.width.px]="colWidths[8]" style="flex: 0 0 auto;" class="text-truncate">
                 {{item.defectDescription}}
               </ion-col>
+              <ion-col [style.width.px]="colWidths[9]" style="flex: 0 0 auto;" class="text-truncate" [title]="item.iqcNote || ''">
+                {{item.iqcNote}}
+              </ion-col>
             </ion-row>
           </ion-grid>
         </ion-item>
       </ion-list>
     </ng-container>
+    <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

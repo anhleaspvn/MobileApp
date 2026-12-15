@@ -19,6 +19,7 @@ import { SpeechRecognition } from '@awesome-cordova-plugins/speech-recognition/n
 import { BarcodeScanner } from '@awesome-cordova-plugins/barcode-scanner/ngx';
 
 import { NetworkService } from 'src/app/core/network/network.service';
+import { selectApiRoute, watchApiRoute } from 'src/app/core/network/api-route';
 import { IdentityService, StorageService } from 'src/app/core';
 
 import { LongPressModule } from 'ionic-long-press';
@@ -82,7 +83,8 @@ export class aspGestureConfig extends HammerGestureConfig {
     IdentityService,
     {
       provide: APP_INITIALIZER,
-      useFactory: (identityS: IdentityService) => () => { return identityS.populate() },
+      // Bản hybrid: chọn đường API (public/local) trước khi gọi API đầu tiên
+      useFactory: (identityS: IdentityService) => () => selectApiRoute().then(() => { watchApiRoute(); return identityS.populate(); }),
       deps: [IdentityService],
       multi: true
     },

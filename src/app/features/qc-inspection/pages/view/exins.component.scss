@@ -96,3 +96,15 @@ ion-item:nth-child(odd) {
 .header-row, .data-row {
   flex-wrap: nowrap !important;
 }
+
+@media (min-width: 768px) {
+  .header-item b,
+  .data-row {
+    font-size: 14px;
+  }
+
+  .text-monospace,
+  .badge {
+    font-size: 13px;
+  }
+}

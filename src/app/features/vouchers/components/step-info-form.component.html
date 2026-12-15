@@ -1,7 +1,7 @@
 <ion-row>
 
 
-  <ion-col size="12">
+  <ion-col size="12" size-md="6">
     <mat-form-field appearance="fill">
       <mat-label>Kho</mat-label>
       <mat-select name="ma_Kho" [(ngModel)]="model.header.ma_Kho" required>
@@ -14,7 +14,7 @@
 
   <!-- [disabled]="model.header.ma_Ct='DC'" -->
   <ng-container *ngIf="strMaCt == 'DC'">
-    <ion-col size="12">
+    <ion-col size="12" size-md="6">
       <mat-form-field appearance="fill">
         <mat-label>Kho nhập</mat-label>
         <mat-select name="ma_KhoN" [(ngModel)]="model.header.ma_KhoN" required>
@@ -26,7 +26,7 @@
     </ion-col>
   </ng-container>
 
-  <ion-col size="12">
+  <ion-col size="12" size-md="6">
     <mat-form-field appearance="fill">
       <mat-label>Loại nhập xuất</mat-label>
       <mat-select name="Ma_LoaiNX" [(ngModel)]="model.header.ma_LoaiNX" required>
@@ -55,7 +55,7 @@
   </ion-col>
 
 
-  <ion-col size="12">
+  <ion-col size="12" size-md="6">
     <mat-form-field appearance="fill">
       <mat-label>Khách hàng</mat-label>
       <input matInput name="ma_Dt" autocomplete="off" (focus)="openFilterCustomersModal()"

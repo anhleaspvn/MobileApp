@@ -12,6 +12,7 @@ import {
 
 import { UtilityService } from "../../shared/utils/utility.service";
 import { NetworkService } from "../network/network.service";
+import { selectApiRoute } from "../network/api-route";
 import { Observable } from "rxjs";
 import { IDEMPOTENCY_KEY_HEADER } from "../interceptors/duplicate-request.interceptor";
 
@@ -58,7 +59,8 @@ export class ApiService {
       console.log(`[API POST] ${path} - Response:`, res);
       return res;
     } catch (err) {
-      this.formatErrors(err);
+      // options.silent: người gọi tự xử lý lỗi, không hiện toast chung (vd đọc quyền không bắt buộc)
+      if (!options?.silent) this.formatErrors(err);
       return Promise.reject(err);
     }
   }
@@ -176,13 +178,14 @@ export class ApiService {
       //   this.router.navigateByUrl('/login');
       //   break;
       case 0:
+        selectApiRoute(); // bản hybrid: đổi đường cho lần gọi sau (không gửi lại request này)
         this._utilityService.showToast(
           "Kết nối hệ thống thất bại",
           this._utilityService.toastType.error
         );
         break;
       case 406:
-        this._utilityService.showToast(msg);
+        this._utilityService.showToast(msg, this._utilityService.toastType.error);
         break;
       default:
         //this._utilityService.showToast(msg, this._utilityService.toastType.error);

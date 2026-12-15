@@ -1,0 +1,17 @@
+::ng-deep .field-ng {
+  .mat-form-field-flex {
+    background-color: #fee2e2 !important;
+    border: 1.5px solid #ef4444 !important;
+    border-radius: 4px !important;
+  }
+
+  .mat-form-field-label, label {
+    color: #b91c1c !important;
+    font-weight: 600 !important;
+  }
+
+  input.mat-input-element {
+    color: #dc2626 !important;
+    font-weight: 700 !important;
+  }
+}

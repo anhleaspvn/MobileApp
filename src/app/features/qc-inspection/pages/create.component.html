@@ -8,11 +8,12 @@
     <ion-title class="ion-text-center">Tạo mới LSX</ion-title>
   </ion-toolbar>
 </ion-header>
-<ion-content>
+<ion-content appEnterNext>
   <div class="form-row">
-    <mat-form-field appearance="fill">
+    <div class="auto-legend" *ngIf="auto.size">Ô màu xanh: app tự điền, kiểm tra lại trước khi lưu</div>
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('docDate')">
       <mat-label>Ngày lập</mat-label>
-      <input type="date" matInput name="docDate" [(ngModel)]="docDate" required>
+      <input type="date" matInput name="docDate" [(ngModel)]="docDate" (ngModelChange)="auto.delete('docDate')" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>
@@ -21,16 +22,16 @@
     <mat-form-field appearance="fill">
       <mat-label>Lệnh sản xuất</mat-label>
       <input matInput name="woDocNo" [(ngModel)]="model.woDocNo" 
-      (focus)="openWOsFilterModal()" required>
+      data-skip-next (focus)="openWOsFilterModal()" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>
       </button>
     </mat-form-field>
-    <mat-form-field appearance="fill">
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('status')">
       <mat-label>Tình trạng sản xuất</mat-label>
       <input matInput name="status" [(ngModel)]="model.status" 
-      (focus)="openStatusFilterModel()" required>
+      data-skip-next (focus)="openStatusFilterModel()" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>
@@ -40,14 +41,18 @@
       <mat-label>ID of QC</mat-label>
       <input matInput name="qcID" [(ngModel)]="qcID" required>
       <button style="font-size: 18px;" mat-icon-button
+        matSuffix (click)="scanQcID()" aria-label="Quét QR thẻ QC">
+        <mat-icon>qr_code_scanner</mat-icon>
+      </button>
+      <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>
       </button>
     </mat-form-field>
-    <mat-form-field appearance="fill">
+    <mat-form-field appearance="fill" [class.auto-filled]="auto.has('checkState')">
       <mat-label>Trạng thái KT</mat-label>
       <input matInput name="checkState" [(ngModel)]="model.checkState"
-      (focus)="openCheckStateFilterModel()" required>
+      data-skip-next (focus)="openCheckStateFilterModel()" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>

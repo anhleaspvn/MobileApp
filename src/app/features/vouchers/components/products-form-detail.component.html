@@ -13,7 +13,7 @@
   <ion-grid>
     <form role="form" #fdInfo="ngForm">
       <ion-row>
-        <ion-col size="12">
+        <ion-col size="12" size-md="6">
           <mat-form-field appearance="fill">
             <mat-label>Vật tư</mat-label>
             <input readonly="true" matInput name="ma_Vt" autocomplete="off" [(ngModel)]="model.ma_Vt" />
@@ -22,7 +22,7 @@
         </ion-col>
 
         <ng-container *ngIf="strMa_Ct_PX.includes(strMaCt)">
-          <ion-col size="12">
+          <ion-col size="12" size-md="6">
             <mat-form-field appearance="fill">
               <mat-label>Mã lô</mat-label>
               <mat-select name="ma_Lo" [(ngModel)]="model.ma_Lo">
@@ -36,7 +36,7 @@
         </ng-container>
 
         <ng-container *ngIf="!strMa_Ct_PX.includes(strMaCt)">
-          <ion-col size="12">
+          <ion-col size="12" size-md="6">
             <mat-form-field appearance="fill">
               <mat-label>Mã lô</mat-label>
               <input  matInput name="ma_Lo" autocomplete="off" [(ngModel)]="model.ma_Lo" />
@@ -44,7 +44,7 @@
           </ion-col>
         </ng-container>
       
-        <ion-col size="12">
+        <ion-col size="12" size-md="6">
           <mat-form-field appearance="fill">
             <mat-label>Hạn sử dụng</mat-label>
             <input matInput name="han_Sd" [(ngModel)]="model.han_Sd" required [matDatepicker]="picker"
@@ -54,7 +54,7 @@
           </mat-form-field>
         </ion-col>
 
-        <ion-col size="12">
+        <ion-col size="12" size-md="6">
           <mat-form-field appearance="fill">
             <mat-label>Mã sản phẩm</mat-label>
             <input matInput name="ma_Sp" autocomplete="off" (focus)="openFilterProductsModal()"
@@ -67,7 +67,7 @@
           </mat-form-field>
         </ion-col>
 
-        <ion-col size="12">
+        <ion-col size="12" size-md="6">
           <mat-form-field appearance="fill">
             <mat-label>Số lượng</mat-label>
             <input matInput type="number" name="so_Luong9" autocomplete="off" [(ngModel)]="model.so_Luong9" />

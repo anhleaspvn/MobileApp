@@ -1,6 +1,6 @@
-$asp-primary-colors: #2196f2;
+$asp-primary-colors: #1565C0;
 $asp-light-colors: #ffffff;
-$asp-medium-colors: #616161;
+$asp-medium-colors: #5B6573;
 $asp-danger-colors: #f04141;
 $asp-bg-input: #f5f5f5;
 $asp-warning-colors: #ff8c00;
@@ -23,3 +23,8 @@ $grid-breakpoints: (
     // Tablet vertical (768px - 991px)
     lg: 992px // Tablet horizontal, Desktop (992px and above),,,
 );
+
+$radius: 12px;
+$border-soft: #E3E8EF;
+$text-strong: #1F2937;
+$shadow-card: 0 1px 2px rgba(16, 24, 40, 0.06), 0 1px 3px rgba(16, 24, 40, 0.08);

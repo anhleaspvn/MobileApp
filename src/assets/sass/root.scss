@@ -1,18 +1,20 @@
 :root {
   /* Set the background of the entire app */
-  --ion-background-color: #FFFFFF;
+  --ion-background-color: #F4F6F9;
+  --ion-item-background: #FFFFFF;
+  --ion-text-color: #1F2937;
 
   /* Set the font family of the entire app */
   --ion-font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "Roboto", sans-serif;
 
-  --ion-color-asp: #2196f2;
-  --ion-color-asp-rgb: 0, 102, 0;
+  --ion-color-asp: #1565C0;
+  --ion-color-asp-rgb: 21, 101, 192;
   --ion-color-asp-contrast: #ffffff;
   --ion-color-asp-contrast-rgb: 255, 255, 255;
 
   // get shade or tint color https://maketintsandshades.com/
-  --ion-color-asp-shade: #1a78c2;
-  --ion-color-asp-tint: #4dabf5;
+  --ion-color-asp-shade: #1259a9;
+  --ion-color-asp-tint: #2c74c6;
 
 }
 

@@ -5,6 +5,7 @@ import { QcinsService } from '../../data-access/qcins.service';
 import { IdentityService } from 'src/app/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { EditDefectComponent } from '../edit/edit-defect.component';
+import { showQcError } from '../../utils/qc-error.util';
 
 @Component({
   selector: 'app-defect',
@@ -21,6 +22,7 @@ export class DefectComponent implements OnInit {
   defectQuantity: any;
   iqcCheckID: any;
   loading: boolean = true;
+  private entered = false;
   data: any[];
   iqcDefect: any;
   
@@ -42,17 +44,27 @@ export class DefectComponent implements OnInit {
     this.getList(true);
   }
 
+  // Ionic caches this page; reload on return so create/edit/delete elsewhere shows up
+  ionViewWillEnter() {
+    if (this.entered) this.getList(false);
+    this.entered = true;
+  }
+
   loadMoreData(event, refresh: boolean = false) {
     setTimeout(async () => {
-      await this.getList(refresh);
-      event.target.complete();
+      await this.getList(refresh).finally(() => event.target.complete());
     }, 20);
   }
-  
+
   async getList(isLoading: boolean = true) {
     this.loading = isLoading;
-    var res = await this.qcinsService.GetListDetailDefect(this.headerID, this.iqcCheckID).finally(() => this.loading = false);
-    this.data = res;
+    try {
+      this.data = await this.qcinsService.GetListDetailDefect(this.headerID, this.iqcCheckID);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải danh sách Defect');
+    } finally {
+      this.loading = false;
+    }
   }
   async view_exinsdetail() {
     if (this.headerID)
@@ -75,10 +87,14 @@ export class DefectComponent implements OnInit {
         {
           text: 'Xác nhận',
           handler: async () => {
-            const check = await this.qcinsService.DeleteDetailDefect(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            try {
+              await this.qcinsService.DeleteDetailDefect(item);
+            } catch (err) {
+              showQcError(this.utilityService, err, 'Xoá Defect');
+              return;
+            }
+            this.utilityService.showToast('Đã xoá');
+            this.getList();
           }
         }
       ]
@@ -86,7 +102,6 @@ export class DefectComponent implements OnInit {
   }
 
   async openDefectEdit(item: any) {
-    debugger
         await this.utilityService.showLoader();
         const modal = await this.modalController.create({
           component: EditDefectComponent,
@@ -97,11 +112,9 @@ export class DefectComponent implements OnInit {
         },
         });
         modal.onDidDismiss().then(async (dataReturned) => {
-          if (dataReturned.data) {
-            this.iqcDefect = dataReturned.data.join(',');
-            this.model = Object.assign({}, this.model, {
-              iqcDefect: dataReturned.data.join(','),
-            });
+          // EditDefectComponent dismisses with { success: true }
+          if (dataReturned.data?.success) {
+            this.getList(false);
           }
         });
         return await modal

@@ -159,9 +159,20 @@ ion-content{
             }
 
             .feature-list {
-                border-radius: 6px;
-                background: white;
+                padding: 4px;
+                background: transparent;
             }
+        }
+    }
+}
+
+@media (min-width: map-get($grid-breakpoints, md)) {
+    ::ng-deep {
+        .member-info .member-name {
+            font-size: 12px !important; // beats deeper nested phone rule
+        }
+        .notifications .mat-badge-medium .mat-badge-content {
+            font-size: 11px !important;
         }
     }
 }

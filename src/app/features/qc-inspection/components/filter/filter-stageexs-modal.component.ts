@@ -1,6 +1,7 @@
 ﻿import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ModalController, NavParams } from '@ionic/angular';
 import { ApiParameter, UtilityService } from 'src/app/shared';
+import { showQcError } from '../../utils/qc-error.util';
 import { IdentityService, SQLExecService } from 'src/app/core';
 import { QcinsService } from '../../data-access/qcins.service';
 import { Subject, Subscription } from 'rxjs';
@@ -60,7 +61,9 @@ export class FilterStageexsModalComponent implements OnInit, OnDestroy {
 
   async filterStageExs() {
     this.loading = true;
-    const res = await this.qcinsService.GetStageExs('1', this.searchTerm).finally(() => this.loading = false);
+    const res = await this.qcinsService.GetStageExs('1', this.searchTerm)
+      .catch(err => { showQcError(this._utilityService, err, 'Tải danh sách'); return []; })
+      .finally(() => this.loading = false);
     this.stageexs = res;
   }
   

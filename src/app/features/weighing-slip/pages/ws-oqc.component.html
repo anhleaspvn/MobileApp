@@ -1,0 +1,93 @@
+<ion-header>
+  <ion-toolbar color="asp">
+    <ion-buttons slot="start">
+      <ion-button fill="clear" routerLink="/components/weighingslip/list">
+        <ion-icon slot="icon-only" ios="chevron-back-outline" md="arrow-back-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+    <ion-title class="ion-text-center">OQC giấy cân</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div *ngIf="loading" class="ion-padding"><asp-skeleton></asp-skeleton></div>
+
+  <div *ngIf="!loading && header" class="oqc">
+    <!-- Kết quả OQC (đã duyệt) -->
+    <div *ngIf="done" class="result" [class.pass]="header.oqcStatus == OQC.PASS" [class.fail]="header.oqcStatus == OQC.FAIL">
+      <ion-icon [name]="header.oqcStatus == OQC.PASS ? 'checkmark-circle' : 'close-circle'"></ion-icon>
+      <div>
+        <b>{{ header.oqcStatus == OQC.PASS ? 'OQC PASS' : 'OQC FAIL' }}</b>
+        <small>{{ header.oqcEmpID }} {{ header.oqcEmpName }} · {{ header.oqcDate | date: 'dd/MM/yyyy HH:mm' }}</small>
+      </div>
+    </div>
+    <ion-note *ngIf="lockedReason" color="warning" class="locked">{{ lockedReason }}</ion-note>
+
+    <section class="card info">
+      <div><span>Lệnh sản xuất</span><b>{{ header.woDocNo }}</b></div>
+      <div><span>Mã SP</span><b>{{ header.productID }}</b></div>
+      <div><span>Mã SP khách</span><b>{{ header.cusPartNo || '—' }}</b></div>
+      <div><span>Khách hàng</span><b>{{ header.customerID }}</b></div>
+      <div><span>Line</span><b>{{ header.lineID }}</b></div>
+      <div><span>Ngày đóng thùng</span><b>{{ header.packDate | date: 'dd/MM/yyyy' }}</b></div>
+      <div><span>Tổng</span><b>{{ header.totalCartons | number }} thùng / {{ header.totalQty | number }} pcs</b></div>
+      <div><span>Duyệt (line)</span><b>{{ header.approvedEmpID || header.approvedBy }} {{ header.approvedEmpName }}</b></div>
+      <div><span>Kích thước thùng</span><b>{{ header.cartonSize || '—' }}</b></div>
+    </section>
+
+    <section class="card">
+      <mat-form-field appearance="fill" class="w-100">
+        <mat-label>MSNV OQC</mat-label>
+        <input matInput name="oqcEmpID" [ngModel]="oqcEmpID" readonly (click)="pickEmp()" [disabled]="readOnly || done" required>
+        <mat-hint *ngIf="oqcEmpName">{{ oqcEmpName }}</mat-hint>
+      </mat-form-field>
+
+      <div class="card-head">
+        <h3 class="card-title">Thùng kiểm tra (bốc mẫu)</h3>
+        <span class="hint">Bấm ✓ Pass / ✗ Fail ở thùng được kiểm (bấm lại để bỏ), ghi chú từng thùng nếu có. Thùng không đánh = không kiểm.</span>
+      </div>
+
+      <div class="cartons">
+        <div class="carton" *ngFor="let c of cartons; trackBy: trackBy"
+             [class.pass]="results[c.cartonIndex] === OQC.PASS" [class.fail]="results[c.cartonIndex] === OQC.FAIL">
+          <div class="no">{{ c.cartonNo }}</div>
+          <div class="data">
+            <b>{{ c.quantity | number }} pcs</b> · N.W {{ c.nwText }} · G.W {{ c.gwText }}
+            <small>{{ c.lotNo }}<span *ngIf="c.packerEmpID"> · NV {{ c.packerEmpID }}</span></small>
+          </div>
+          <input *ngIf="results[c.cartonIndex] || notes[c.cartonIndex]" class="cnote" type="text" maxlength="300"
+                 [name]="'n' + c.cartonIndex" [(ngModel)]="notes[c.cartonIndex]" [disabled]="readOnly || done"
+                 placeholder="Ghi chú thùng (nếu có)">
+          <div class="marks">
+            <button type="button" class="mark ok" [class.on]="results[c.cartonIndex] === OQC.PASS"
+                    [disabled]="readOnly || done" (click)="mark(c, OQC.PASS)" title="Pass">
+              <ion-icon name="checkmark"></ion-icon>
+            </button>
+            <button type="button" class="mark ng" [class.on]="results[c.cartonIndex] === OQC.FAIL"
+                    [disabled]="readOnly || done" (click)="mark(c, OQC.FAIL)" title="Fail">
+              <ion-icon name="close"></ion-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <mat-form-field appearance="fill" class="w-100 note">
+        <mat-label>Ghi chú chung OQC (nếu có)</mat-label>
+        <textarea matInput name="note" rows="2" [(ngModel)]="note" [disabled]="readOnly || done"></textarea>
+      </mat-form-field>
+
+      <div class="summary">Đã kiểm <b>{{ checked }}</b> / {{ cartons.length }} thùng ·
+        <span class="ok">Pass {{ checked - failed }}</span> · <span class="ng">Fail {{ failed }}</span></div>
+    </section>
+  </div>
+</ion-content>
+
+<ion-footer *ngIf="!loading && header && !done && !readOnly">
+  <ion-toolbar>
+    <ion-button expand="block" color="asp" (click)="submit()" [disabled]="submitting">
+      <ion-spinner slot="start" *ngIf="submitting"></ion-spinner>
+      <ion-icon slot="start" name="shield-checkmark-outline" *ngIf="!submitting"></ion-icon>
+      Duyệt OQC
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

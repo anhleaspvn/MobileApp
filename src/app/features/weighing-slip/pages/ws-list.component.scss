@@ -1,0 +1,32 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) 2fr;
+  gap: 8px;
+  padding: 8px 12px 0;
+  align-items: center;
+
+  mat-form-field { width: 100%; }
+
+  @media (max-width: 700px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+ion-label h2 { font-size: 16px; }
+ion-badge { margin-right: 4px; }
+.acc { color: var(--ion-color-medium-shade); }
+.no-acc { color: var(--ion-color-warning-shade); font-weight: 600; }
+
+// Phiếu đã huỷ: mờ + gạch tên LSX, vẫn hiện để tra cứu
+ion-item.cancelled ion-label { opacity: 0.6; }
+ion-item.cancelled h2 b { text-decoration: line-through; }
+.cancel-note { color: var(--ion-color-danger) !important; }
+.approve-note { color: var(--ion-color-success-shade) !important; }
+
+// OQC: Pass xanh đậm, Fail đỏ đậm
+ion-badge.oqc-pass { --background: #1b5e20; --color: #fff; }
+ion-badge.oqc-fail { --background: #b71c1c; --color: #fff; }
+ion-badge ion-icon { vertical-align: -2px; margin-right: 2px; }
+.oqc-note { color: #1b5e20 !important; font-weight: 700; }
+.oqc-note.fail { color: #b71c1c !important; }
+.oqc-filter { padding: 4px 16px 0; }

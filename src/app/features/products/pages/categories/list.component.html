@@ -37,6 +37,7 @@
       </ion-list>
     </ng-container>
 
+    <div class="empty-state" *ngIf="!loading && !products?.length">Không có dữ liệu</div>
     <ng-template #elseTemplate>
       <asp-skeleton></asp-skeleton>
     </ng-template>

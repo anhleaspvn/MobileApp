@@ -9,6 +9,7 @@ import { AlertController, ModalController } from '@ionic/angular';
 import { FilterWoModalComponent } from '../components/filter/filter-wo-modal.component';
 import { Platform } from '@ionic/angular';
 import { FilterQcdefectModalComponent } from '../components/filter/filter-qcdefect-modal.component';
+import { qcErrorMessage } from '../utils/qc-error.util';
 
 @Component({
   selector: 'app-oqcscan',
@@ -192,6 +193,8 @@ export class OqcscanComponent implements OnInit {
 
     } catch (error: any) {
       console.log('Lỗi khi scan:', error);
+      const msg = qcErrorMessage(error, 'Scan / kiểm tra QR');
+      if (msg) this.showAlert('Lỗi', msg);
       this.resetScanState();
     }
   }
@@ -287,7 +290,7 @@ async openDefectModeModal(): Promise<{ defectID: string; defectName: string } | 
       this.resetScanState();
     } catch (error) {
       console.error('Lỗi khi lưu:', error);
-      await this.showAlert('Lỗi', 'Không thể lưu kết quả scan');
+      await this.showAlert('Lỗi', qcErrorMessage(error, 'Lưu kết quả scan') ?? 'Không thể lưu kết quả scan');
     }
   }
 

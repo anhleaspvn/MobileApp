@@ -9,6 +9,9 @@ import { FilterQcdefectModalComponent } from '../../components/filter/filter-qcd
 import { CreateDefectComponent } from './create-defect.component';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { FilterAspstageModalComponent } from '../../components/filter/filter-aspstage-modal.component';
+import { currentShift, hasValue, pickCurrentFrame } from '../../utils/qc-eval.util';
+import { showQcError } from '../../utils/qc-error.util';
+import { latestCheckForStage } from '../../utils/qc-exins.util';
 
 @Component({
   selector: 'app-create-exins',
@@ -26,7 +29,13 @@ export class CreateExinsComponent implements OnInit {
   iqcEvalueResult: any;
   iqcPeriodTime: any;
   model: any = {};
+  /** Tên các ô do app tự điền mà QC chưa sửa (tô màu xanh trên form) */
+  auto = new Set<string>();
   iqcCheckState: string = '';
+  /** Hạng mục kiểm tra (mã EXxx), tuỳ chọn; '' = không chọn */
+  iqcCheckingContent: string = '';
+  exinsContents: any[] = [];
+  iqcNote: string = '';
   periodTime: any = [];
   submitting: boolean = false;
   /** Idempotency key của thao tác lưu hiện tại. Giữ nguyên khi lưu lỗi để user bấm lại
@@ -35,6 +44,8 @@ export class CreateExinsComponent implements OnInit {
   iqcDefect: any;
   iqcShiftID: any;
   stageName: string = '';
+  /** autoID của dòng ngoại quan đang được nhân bản (queryParam copyFrom), rỗng khi tạo mới */
+  copyFrom: any;
 
   constructor(
     private modalController: ModalController,
@@ -46,6 +57,7 @@ export class CreateExinsComponent implements OnInit {
     private dialog: MatDialog,
   ) {
     this.headerID = this.route.snapshot.params.headerID;
+    this.copyFrom = this.route.snapshot.queryParams.copyFrom;
    }
 
   ngOnInit() {
@@ -53,7 +65,54 @@ export class CreateExinsComponent implements OnInit {
     this.checkLockStatus();
     this.createdDate = new Date();
     this.createdBy = this.getStrCurrentUser();
+    this.iqcShiftID = currentShift();
+    this.auto.add('shift');
+    this.onCheckStateChange();
     this.getPeriodTime();
+    this.loadExinsContents();
+    if (this.copyFrom) this.prefillFrom(this.copyFrom);
+  }
+
+  /** Danh sách hạng mục ngoại quan; lỗi (vd server chưa deploy) thì để trống, form vẫn dùng được. */
+  private async loadExinsContents() {
+    this.exinsContents = (await this.qcinsService.GetExinsContentList().catch(() => [])) || [];
+  }
+
+  /** SL mẫu theo Trạng thái kiểm tra: trống → 10, có giá trị → 20. */
+  onCheckStateChange() {
+    this.iqcTemplateQuantity = this.iqcCheckState ? 20 : 10;
+    this.auto.add('qty');
+  }
+
+  /** Nhân bản: điền hạng mục, công đoạn, trạng thái từ dòng gốc; ca & khung giờ theo giờ hiện tại;
+   *  SL mẫu theo trạng thái; để trống kết quả, ghi chú. Mapping giống edit-exins getList(). */
+  async prefillFrom(autoID: any) {
+    let res;
+    try {
+      res = await this.qcinsService.GetListExinsAutoID(this.headerID, autoID);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải dòng cần nhân bản');
+      return;
+    }
+    if (!res || res.length === 0) {
+      this.utilityService.showToast('Không tìm thấy dòng cần nhân bản (có thể đã bị xoá)', this.utilityService.toastType.error);
+      return;
+    }
+    const item = res[0];
+    const checkID = item.iqcCheckID ?? item.IQCCheckID;
+    const checkName = item.iqcCheckName ?? item.IQCCheckName;
+    this.model = Object.assign({}, this.model, { iqcCheckID: checkID });
+    this.iqcCheckID = checkID === 'STEP34' ? { iqcCheckID: 'STEP34', iqcCheckName: 'Khác' } : { iqcCheckID: checkID, iqcCheckName: checkName };
+    this.customCheckName = checkID === 'STEP34' ? checkName : '';
+    this.iqcCheckCont = item.iqcCheckCont ?? item.IQCCheckCont;
+    this.iqcCheckState = item.checkState ?? item.CheckState ?? '';
+    this.iqcCheckingContent = item.iqcCheckingContent ?? item.IQCCheckingContent ?? '';
+    this.onCheckStateChange();
+
+    if (this.iqcCheckCont) {
+      const stages = await this.qcinsService.GetASPStageExList(this.iqcCheckCont).catch(() => []);
+      this.stageName = (stages || []).find(s => s.stageID === this.iqcCheckCont)?.stageName ?? '';
+    }
   }
 
   async checkLockStatus() {
@@ -82,6 +141,7 @@ export class CreateExinsComponent implements OnInit {
         this.model = Object.assign({}, this.model, {
           iqcCheckID: dataReturned.data.iqcCheckID,
         });
+        this.auto.delete('checkID');
       }
     });
     
@@ -99,12 +159,24 @@ export class CreateExinsComponent implements OnInit {
       if (dataReturned.data) {
         this.iqcCheckCont = dataReturned.data.stageID;
         this.stageName = dataReturned.data.stageName;
+        this.syncCheckIDFromStage(this.iqcCheckCont);
       }
     });
-    
+
     return await modal
       .present()
       .finally(() => this.utilityService.hideLoader());
+  }
+
+  /** Điền Mã nội dung gần nhất của công đoạn vừa chọn; không thấy thì giữ nguyên. */
+  private async syncCheckIDFromStage(stageID: string) {
+    const last = await latestCheckForStage(this.qcinsService, this.headerID, stageID);
+    if (!last || this.iqcCheckCont !== stageID) return; // user đã đổi công đoạn trong lúc chờ
+    const isOther = last.iqcCheckID === 'STEP34';
+    this.model = Object.assign({}, this.model, { iqcCheckID: last.iqcCheckID });
+    this.iqcCheckID = isOther ? { iqcCheckID: 'STEP34', iqcCheckName: 'Khác' } : last;
+    this.customCheckName = isOther ? last.iqcCheckName : '';
+    this.auto.add('checkID');
   }
 
   clearStage() {
@@ -120,6 +192,11 @@ export class CreateExinsComponent implements OnInit {
     try {
       const res = await this.qcinsService.GetPeriodTime(this.iqcShiftID || 'DayShift', 'EXINS');
       this.periodTime = res || [];
+      const frames = this.periodTime.map(p => p.timeFrame);
+      if (!frames.includes(this.iqcPeriodTime)) {
+        this.iqcPeriodTime = pickCurrentFrame(frames);
+        if (this.iqcPeriodTime) this.auto.add('period'); else this.auto.delete('period');
+      }
     } catch (e) {
       console.error(e);
       this.periodTime = [];
@@ -148,26 +225,25 @@ export class CreateExinsComponent implements OnInit {
   }
 
   async openDefectCreate(parentAutoID?: any) {
+    // Lấy mã trước showLoader: nếu lỗi ở đây loader không bị kẹt
+    const iqcCheckID = typeof this.iqcCheckID === 'object' ? this.iqcCheckID?.iqcCheckID : (this.iqcCheckID || this.model.iqcCheckID);
     await this.utilityService.showLoader();
     const modal = await this.modalController.create({
       component: CreateDefectComponent,
       componentProps: {
         headerID: this.headerID,
-        iqcCheckID: this.iqcCheckID.iqcCheckID,
+        iqcCheckID: iqcCheckID,
         parentAutoID: parentAutoID
     },
-    });
-    modal.onDidDismiss().then(async (dataReturned) => {
-      if (dataReturned.data) {
-        this.iqcDefect = dataReturned.data.join(',');
-        this.model = Object.assign({}, this.model, {
-          iqcDefect: dataReturned.data.join(','),
-        });
-      }
     });
     return await modal
       .present()
       .finally(() => this.utilityService.hideLoader());
+  }
+
+  private saveFailed(err: any): false {
+    showQcError(this.utilityService, err, 'Lưu dòng ngoại quan');
+    return false;
   }
 
   async view_defect(headerID: any, iqcCheckID, parentAutoID?: any) {
@@ -181,10 +257,12 @@ export class CreateExinsComponent implements OnInit {
     this.model.iqcCheckID = '';
     this.iqcCheckID = null;
     this.customCheckName = '';
+    this.auto.delete('checkID');
   }
 
   clearTemplateQuantity() {
     this.iqcTemplateQuantity = '';
+    this.auto.delete('qty');
   }
 
   clearEvalueResult() {
@@ -193,17 +271,23 @@ export class CreateExinsComponent implements OnInit {
 
   clearPeriodTime() {
     this.iqcPeriodTime = '';
+    this.auto.delete('period');
   }
 
   clearShiftID() {
     this.iqcShiftID = '';
+    this.auto.delete('shift');
   }
 
   async onSubmit() {
     if (this.submitting) return;
+    if (!hasValue(this.iqcEvalueResult)) {
+      this.utilityService.showToast('Chọn Kết quả kiểm tra', this.utilityService.toastType.error);
+      return;
+    }
     this.submitting = true;
     if (!this.submitKey) this.submitKey = this.utilityService.newRequestId();
-    
+
     let checkIDValue = this.iqcCheckID ? (typeof this.iqcCheckID === 'object' ? this.iqcCheckID.iqcCheckID : this.iqcCheckID) : (this.model.iqcCheckID || '');
     let checkNameValue = '';
     if (checkIDValue === 'STEP34' && this.customCheckName) {
@@ -216,9 +300,11 @@ export class CreateExinsComponent implements OnInit {
 
     const res = await this.qcinsService
       .SaveExinsQC(this.headerID, checkIDParam, this.iqcCheckCont, this.iqcTemplateQuantity,
-          this.iqcEvalueResult, this.iqcPeriodTime, '', this.iqcShiftID, this.createdBy, this.createdDate, checkNameValue, this.iqcCheckState, this.submitKey)
+          this.iqcEvalueResult, this.iqcPeriodTime, '', this.iqcShiftID, this.createdBy, this.createdDate, checkNameValue, this.iqcCheckState, this.submitKey, this.iqcNote, this.iqcCheckingContent)
+      .catch(err => this.saveFailed(err))
       .finally(() => (this.submitting = false));
-    
+    if (res === false) return; // API error (already toasted); null body still means success
+
     let parentAutoID = null;
     if (res && res.length > 0) {
       parentAutoID = res[0].autoID ?? res[0].AutoID;

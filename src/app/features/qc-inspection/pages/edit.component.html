@@ -8,12 +8,12 @@
     <ion-title class="ion-text-center">Chỉnh sửa LSX</ion-title>
   </ion-toolbar>
 </ion-header>
-<ion-content>
+<ion-content appEnterNext>
   <div class="form-row">
     <mat-form-field appearance="fill">
       <mat-label>Tình trạng sản xuất</mat-label>
       <input matInput name="status" [(ngModel)]="model.status" 
-      (focus)="openStatusFilterModel()" required>
+      data-skip-next (focus)="openStatusFilterModel()" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>
@@ -30,7 +30,7 @@
     <mat-form-field appearance="fill">
       <mat-label>Trạng thái KT</mat-label>
       <input matInput name="checkState" [(ngModel)]="model.checkState"
-      (focus)="openCheckStateFilterModel()" required>
+      data-skip-next (focus)="openCheckStateFilterModel()" required>
       <button style="font-size: 18px;" mat-icon-button
         matSuffix>
         <mat-icon>clear</mat-icon>

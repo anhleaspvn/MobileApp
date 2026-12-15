@@ -7,6 +7,7 @@ import { QcinsService } from '../../data-access/qcins.service';
 import { aspPermission, IdentityService } from 'src/app/core';
 import { UtilityService } from 'src/app/shared';
 import { ActivatedRoute, Router } from '@angular/router';
+import { showQcError } from '../../utils/qc-error.util';
 
 @Component({
   selector: 'app-exins',
@@ -20,10 +21,11 @@ export class ExinsComponent implements OnInit {
   headerID: any;
   data: any[];
   totalCount: number = 0;
-  colWidths: number[] = [180, 120, 130, 100, 100, 120, 100, 150, 300];
+  colWidths: number[] = [180, 120, 130, 100, 100, 120, 100, 150, 300, 200];
 
   reportsBL: any[] = [];
   loading: boolean = true;
+  private entered = false;
   param: { username: any; woDocNo: any; };
   constructor(
     private qcinsService : QcinsService,
@@ -45,6 +47,15 @@ export class ExinsComponent implements OnInit {
     this.getHeaderInfo();
   }
 
+  // Ionic caches this page; reload on return so create/edit/delete elsewhere shows up
+  ionViewWillEnter() {
+    if (this.entered) {
+      this.getList(false);
+      this.getHeaderInfo();
+    }
+    this.entered = true;
+  }
+
   async getHeaderInfo() {
     try {
       const res = await this.qcinsService.GetListQCInspection(this.headerID, '1970-01-01', '2099-12-31', '');
@@ -59,15 +70,19 @@ export class ExinsComponent implements OnInit {
 
   loadMoreData(event, refresh: boolean = false) {
     setTimeout(async () => {
-      await this.getList(refresh);
-      event.target.complete();
+      await this.getList(refresh).finally(() => event.target.complete());
     }, 20);
   }
 
   async getList(isLoading: boolean = true) {
     this.loading = isLoading;
-    var res = await this.qcinsService.GetListExinsDetail(this.headerID).finally(() => this.loading = false);
-    this.data = res;
+    try {
+      this.data = await this.qcinsService.GetListExinsDetail(this.headerID);
+    } catch (err) {
+      showQcError(this.utilityService, err, 'Tải danh sách ngoại quan');
+    } finally {
+      this.loading = false;
+    }
   }
   
   async view_defect(item: any) {
@@ -109,11 +124,14 @@ export class ExinsComponent implements OnInit {
         {
           text: 'Xác nhận',
           handler: async () => {
-            debugger
-            const check = await this.qcinsService.DeleteExinsQC(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            try {
+              await this.qcinsService.DeleteExinsQC(item);
+            } catch (err) {
+              showQcError(this.utilityService, err, 'Xoá dòng ngoại quan');
+              return;
+            }
+            this.utilityService.showToast('Đã xoá');
+            this.getList();
           }
         }
       ]
@@ -128,6 +146,12 @@ export class ExinsComponent implements OnInit {
         "components/qcinspection/edit-exins/" + autoID + "/" + headerID
       );
     }
+  }
+
+  /** Mở form tạo mới, điền sẵn phần khuôn của dòng này (create-exins đọc queryParam copyFrom) */
+  duplicate(item: any) {
+    const autoID = item.autoID ?? item.AutoID ?? item.autoId;
+    this.router.navigate(['components/qcinspection/create-exins', this.headerID], { queryParams: { copyFrom: autoID } });
   }
 }
 

@@ -82,7 +82,7 @@
       </ion-list-header>
       <ion-row class="align-self-center feature-list">
         <ng-container *ngFor="let fn of funcs | funcsFiltered:{fixedTop:false}">
-          <ion-col size="{{layoutConfig.colSize}}" (click)="gotoFn(fn)">
+          <ion-col size="{{layoutConfig.colSize}}" size-md="3" size-lg="2" (click)="gotoFn(fn)">
             <div class="div-button" matRipple>
               <ng-container *ngIf="!fn.isMaterialIcon;else material_icon">
                 <ion-icon class="icon" [ios]="fn.iconName+ '-outline'" [md]="fn.iconName+'-sharp'" color="asp">
