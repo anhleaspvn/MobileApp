@@ -18,6 +18,8 @@ export class FilterStageModalComponent implements OnInit {
   member_Id: string = '';
   stages: any[] = [];
   selectedCheckboxes: any[] = [];
+  /** Các mã đã chọn trước đó (mở lại modal vẫn giữ tick) */
+  selected: string[] = [];
   apiParams: ApiParameter = new ApiParameter();
 
   constructor(
@@ -30,34 +32,45 @@ export class FilterStageModalComponent implements OnInit {
   ) { }
 
   ngOnInit() {
+    this.selectedCheckboxes = [...(this.selected || [])];
     this.filterStages();
   }
 
   async filterStages() {
     this.loading = true;
-    const res = await this.empscanService.GetStageIDByWO(this.woDocNo).finally(() => this.loading = false);
-    this.stages = res;
+    try {
+      this.stages = (await this.empscanService.GetStageIDByWO(this.woDocNo)) || [];
+    } catch (err) {
+      this._utilityService.showToast('Không tải được danh sách công đoạn', this._utilityService.toastType.error);
+    } finally {
+      this.loading = false;
+    }
   }
 
   async onChangeRadio(item) {
     await this.modalController.dismiss(item);
   }
-  async handleCheckboxChange(event, item) {
-    const isChecked = event.detail.checked;
-
-    if (isChecked) {
-      // Add to selected checkboxes
-      this.selectedCheckboxes.push(item.stageID);
-    }
-    else {
-      // Remove from selected checkboxes
-      const index = this.selectedCheckboxes.findIndex((item) => item.stageIDID === item.stageID);
-      if (index !== -1) {
-        this.selectedCheckboxes.splice(index, 1);
-      }
-    }
+  /** Lọc tại máy theo từ khoá (không tải lại -> giữ đúng trạng thái đã chọn) */
+  get view(): any[] {
+    const t = (this.searchTerm || '').trim().toLowerCase();
+    const list = this.stages || [];
+    return t ? list.filter(x => Object.keys(x).some(k => String(x[k] ?? '').toLowerCase().includes(t))) : list;
   }
+
+  isSelected(item: any): boolean {
+    return this.selectedCheckboxes.includes(item.stageID);
+  }
+
+  handleCheckboxChange(event, item) {
+    const id = item.stageID;
+    const isChecked = event.detail.checked;
+    const index = this.selectedCheckboxes.indexOf(id);
+    if (isChecked && index === -1) this.selectedCheckboxes.push(id);
+    if (!isChecked && index !== -1) this.selectedCheckboxes.splice(index, 1);
+  }
+
+  /** ok = true: trả danh sách đã chọn; false (nút X): huỷ, giữ lựa chọn cũ */
   async closeModal(ok: boolean = false) {
-    this.modalController.dismiss(this.selectedCheckboxes);
+    await this.modalController.dismiss(ok ? [...this.selectedCheckboxes] : null);
   }
 }

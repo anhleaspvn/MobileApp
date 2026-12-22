@@ -33,7 +33,23 @@
       </mat-form-field>
     </ion-col>   
     <ion-col size="12">
-      <app-asp-search [(aspModel)]="searchTerm" [animated]="true" (aspModelChange)="null" placeholder="Tìm kiếm yêu cầu setup máy"></app-asp-search>
+      <app-asp-search [(aspModel)]="searchTerm" [animated]="true" (aspModelChange)="searchTerm = $event; applyView()" placeholder="Tìm kiếm yêu cầu setup máy"></app-asp-search>
+    </ion-col>
+    <ion-col size="5">
+      <ion-item lines="full" class="ins-filter">
+        <ion-label position="stacked">Trạng thái</ion-label>
+        <ion-select interface="popover" [(ngModel)]="statusFilter" (ionChange)="applyView()" [disabled]="loading">
+          <ion-select-option *ngFor="let o of statusOptions" [value]="o.value">{{o.label}}</ion-select-option>
+        </ion-select>
+      </ion-item>
+    </ion-col>
+    <ion-col size="7">
+      <ion-item lines="full" class="ins-filter">
+        <ion-label position="stacked">Sắp xếp</ion-label>
+        <ion-select interface="popover" [(ngModel)]="sortMode" (ionChange)="applyView()" [disabled]="loading">
+          <ion-select-option *ngFor="let o of sortOptions" [value]="o.value">{{o.label}}</ion-select-option>
+        </ion-select>
+      </ion-item>
     </ion-col>
   </ion-row>
    <ion-grid>
@@ -71,7 +87,7 @@
           </ion-label>
           <ion-label class="ion-no-padding">
             <h3 class="text-danger"><strong>{{item.isPriorityName}}</strong></h3>
-            <p>{{item.docDate | date: 'dd/MM/yyyy'}}  </p>
+            <p>{{item.docDate | date: 'dd/MM/yyyy'}} {{item.createdDate | date: 'HH:mm'}}</p>
             <p>{{item.techName}}</p>
             <p [style.color]="item.isComplete ? 'green' : 'red'">{{item.isCompleteName}}</p>
           </ion-label>

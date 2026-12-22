@@ -1,171 +1,167 @@
-import { Component, OnInit } from "@angular/core";
-import { ModalController, NavParams, AlertController } from "@ionic/angular";
-import * as _ from "lodash";
+import { Component } from "@angular/core";
+import { ModalController, AlertController } from "@ionic/angular";
 import { BarcodeScanner, BarcodeScannerOptions } from '@awesome-cordova-plugins/barcode-scanner/ngx';
 import { EmpScanService } from "../data-access/empscan.service"
 import { UtilityService } from "src/app/shared";
 import { FilterWoModalComponent } from "../components/filter-wo-modal.component";
 import { FilterStageModalComponent } from "../components/filter-stage-modal.component";
-import { IdentityService } from "src/app/core";
 import { FilterMulEmpModalComponent } from "../components/filter-mulemp-modal.component";
-import Swal from 'sweetalert2'
+import { showQcError } from "src/app/features/qc-inspection/utils/qc-error.util";
 
+/**
+ * Ghi nhận giờ công nhân viên (Employee check-in by QR Code):
+ * chọn Lệnh sản xuất -> Công đoạn (-> Nhân viên làm chung, tuỳ chọn) rồi quét QR thẻ nhân viên.
+ */
 @Component({
   selector: 'app-list',
   templateUrl: './list.component.html',
   styleUrls: ['./list.component.scss'],
 })
-export class ListComponent implements OnInit {
+export class ListComponent {
   searchTerm: string = "";
   loading: boolean = true;
-  routeLink: string = "";
+  scanning = false;
   today: any = new Date();
   barcodeScannerOptions: BarcodeScannerOptions | undefined;
-  userName: any;
-  emps: any = [];
-  data: any = [];
-  model: any = [];
-  woDocNo: any;
-  stageID: any;
-  empID: any;
-  mulempID: any;
-  lineID: any;
-  isNativePlatform: boolean = true;
-  platformStr: string = 'web';
-  param: { typeOfScanner: number; username: any; woDocNo: any; };
-  paramqr: { EmpID: any; EmpName: any; DeptName: any; StartDate: any; CheckInDT: Date; };
+  data: any[] = [];
+  model: any = {};
+  /** LSX đã chọn (object từ FilterWoModal: { woDocNo, ... }) */
+  woDocNo: any = null;
+  /** Công đoạn đã chọn, nối bằng dấu phẩy */
+  stageID = '';
+  /** Nhân viên làm chung đã chọn, nối bằng dấu phẩy */
+  mulempID = '';
+  /** Chỉ nhận kết quả của lần tải danh sách mới nhất (đổi LSX liên tục không bị dữ liệu cũ đè) */
+  private listSeq = 0;
 
   constructor(
     private empScanService: EmpScanService,
     private alertController: AlertController,
     private modalController: ModalController,
-    private identityService: IdentityService,
     private utilityService: UtilityService,
     private barcodeScanner: BarcodeScanner,
   ) { }
 
-  ngOnInit() { }
-
   ionViewWillEnter() {
-    setTimeout(() => {
-      this.getList();
-    }, 1);
+    this.getList();
   }
+
+  /** Danh sách check-in theo ô tìm kiếm (MSNV / tên / công đoạn / ghi chú) */
+  get view(): any[] {
+    const t = (this.searchTerm || '').trim().toLowerCase();
+    if (!t) return this.data;
+    return this.data.filter(x => ['empID', 'empName', 'stageID', 'notes', 'mulEmpID', 'woDocNo']
+      .some(k => String(x[k] ?? '').toLowerCase().includes(t)));
+  }
+
   async getList(isLoading: boolean = true) {
+    const seq = ++this.listSeq;
     this.loading = isLoading;
-    this.param = {
-      typeOfScanner: 1,
-      username: this.getStrCurrentUser(),
-      woDocNo: this.woDocNo
+    try {
+      const res = await this.empScanService.GetListEmpCheckIn(1, '', this.woDocNo);
+      if (seq === this.listSeq) this.data = res || [];
+    } catch (err) {
+      if (seq === this.listSeq) showQcError(this.utilityService, err, 'Tải danh sách check-in');
+    } finally {
+      if (seq === this.listSeq) this.loading = false;
     }
-
-    var res = await this.empScanService.GetListEmpCheckIn(1, this.param.username, this.param.woDocNo).finally(() => this.loading = false);
-    this.data = res;
   }
 
-  private getStrCurrentUser() {
-    let strCurrentUser = '';
-    this.identityService.currentUser.subscribe(res => {
-      strCurrentUser = res.Member_ID;
-    });
-    return strCurrentUser;
+  private split(v: string): string[] {
+    return (v || '').split(',').map(x => x.trim()).filter(x => x);
+  }
+
+  /** Đổi LSX: công đoạn thuộc LSX nên bỏ chọn công đoạn / nhân viên cũ */
+  private setWO(wo: any) {
+    const changed = (wo?.woDocNo || '') !== (this.woDocNo?.woDocNo || '');
+    this.woDocNo = wo;
+    this.model = { ...this.model, woDocNo: wo?.woDocNo || '' };
+    if (changed) {
+      this.stageID = '';
+      this.mulempID = '';
+      this.model = { ...this.model, stageID: '', mulempID: '' };
+    }
   }
 
   async openWOsFilterModal() {
-    await this.utilityService.showLoader();
-
-    const modal = await this.modalController.create({
-      component: FilterWoModalComponent,
-    });
-    modal.onDidDismiss().then(async (dataReturned) => {
-      if (dataReturned.data) {
-        this.woDocNo = dataReturned.data;
-        this.model = Object.assign({}, this.model, {
-          woDocNo: dataReturned.data.woDocNo,
-        });
-        this.getList();
-      }
-    });
-    return await modal
-      .present()
-      .finally(() => this.utilityService.hideLoader());
+    const modal = await this.modalController.create({ component: FilterWoModalComponent });
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (data) {
+      this.setWO(data);
+      this.getList();
+    }
   }
 
   clearWODocNo(ev) {
-    ev.stopPropagation();
-    this.woDocNo = "";
-    this.woDocNo = {};
-  }
-  async openStagesFilterModal() {
-    await this.utilityService.showLoader();
-    const modal = await this.modalController.create({
-      component: FilterStageModalComponent,
-      componentProps: {
-        woDocNo: this.woDocNo
-      },
-    });
-    modal.onDidDismiss().then(async (dataReturned) => {
-      if (dataReturned.data) {
-        this.stageID = dataReturned.data.join(',');
-        this.model = Object.assign({}, this.model, {
-          stageID: dataReturned.data.join(','),
-        });
-        this.getList();
-      }
-    });
-    return await modal
-      .present()
-      .finally(() => this.utilityService.hideLoader());
+    ev?.stopPropagation();
+    this.setWO(null);
+    this.getList();
   }
 
-  async openMulEmpsFilterModal() {
-    await this.utilityService.showLoader();
+  async openStagesFilterModal() {
+    if (!this.woDocNo?.woDocNo) {
+      this.utilityService.showToast('Chọn Lệnh sản xuất trước', this.utilityService.toastType.error);
+      return;
+    }
     const modal = await this.modalController.create({
-      component: FilterMulEmpModalComponent,
+      component: FilterStageModalComponent,
+      componentProps: { woDocNo: this.woDocNo, selected: this.split(this.stageID) },
     });
-    modal.onDidDismiss().then(async (dataReturned) => {
-      if (dataReturned.data) {
-        this.mulempID = dataReturned.data.join(',');
-        this.model = Object.assign({}, this.model, {
-          mulempID: dataReturned.data.join(','),
-        });
-        this.getList();
-      }
-    });
-    return await modal
-      .present()
-      .finally(() => this.utilityService.hideLoader());
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (Array.isArray(data)) {
+      this.stageID = data.join(',');
+      this.model = { ...this.model, stageID: this.stageID };
+    }
   }
 
   clearStages(ev) {
-    ev.stopPropagation();
-    this.stageID = "";
-    this.stageID = {};
+    ev?.stopPropagation();
+    this.stageID = '';
+    this.model = { ...this.model, stageID: '' };
+  }
+
+  async openMulEmpsFilterModal() {
+    const modal = await this.modalController.create({
+      component: FilterMulEmpModalComponent,
+      componentProps: { selected: this.split(this.mulempID) },
+    });
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (Array.isArray(data)) {
+      this.mulempID = data.join(',');
+      this.model = { ...this.model, mulempID: this.mulempID };
+    }
+  }
+
+  clearMulEmps(ev) {
+    ev?.stopPropagation();
+    this.mulempID = '';
+    this.model = { ...this.model, mulempID: '' };
   }
 
   async delete(item: any) {
     const alert = await this.alertController.create({
       header: 'Thông báo!',
-      message: 'Xoá thông tin nhân viên Scan QR Code',
+      message: `Xoá check-in của ${item.empID} ${item.empName || ''}?`,
       buttons: [
-        {
-          text: 'Huỷ bỏ',
-          role: 'cancel',
-          handler: (blah) => {
-            console.log('Confirm Cancel');
-          }
-        },
+        { text: 'Huỷ bỏ', role: 'cancel' },
         {
           text: 'Xác nhận',
           handler: async () => {
-            const check = await this.empScanService.DeleteEmpCheckIn(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            try {
+              await this.empScanService.DeleteEmpCheckIn(item);
+              this.utilityService.showToast('Đã xoá');
+            } catch (err) {
+              showQcError(this.utilityService, err, 'Xoá check-in');
+            }
+            this.getList(false);
           }
         }
       ]
-    }); await alert.present();
+    });
+    await alert.present();
   }
 
   async update(item: any) {
@@ -189,13 +185,7 @@ export class ListComponent implements OnInit {
         }
       ],
       buttons: [
-        {
-          text: 'Huỷ bỏ',
-          role: 'cancel',
-          handler: () => {
-            console.log('Confirm Cancel');
-          }
-        },
+        { text: 'Huỷ bỏ', role: 'cancel' },
         {
           text: 'Xác nhận',
           handler: async (alertData) => {
@@ -203,8 +193,11 @@ export class ListComponent implements OnInit {
             const hasNg = alertData.quantityNG !== '' && alertData.quantityNG !== null && alertData.quantityNG !== undefined;
             const numOK = hasOk && !isNaN(Number(alertData.quantityOK)) ? Number(alertData.quantityOK) : 0;
             const numNG = hasNg && !isNaN(Number(alertData.quantityNG)) ? Number(alertData.quantityNG) : 0;
-
-            item = Object.assign({}, item, {
+            if (numOK < 0 || numNG < 0) {
+              this.utilityService.showToast('Số lượng không được âm', this.utilityService.toastType.error);
+              return false;
+            }
+            const row = Object.assign({}, item, {
               quantity: numOK,
               quantityOK: numOK,
               quantityNG: numNG,
@@ -215,11 +208,9 @@ export class ListComponent implements OnInit {
               so_Luong_Dat: numOK,
               so_Luong_Khong_Dat: numNG,
               totalQuantity: numOK + numNG,
+              notes: item.notes ?? '',
             });
-            const check = await this.empScanService.UpdateEmpCheckIn(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            await this.saveRow(row, 'Cập nhật số lượng');
           }
         }
       ]
@@ -229,96 +220,93 @@ export class ListComponent implements OnInit {
 
   async updatenote(item: any) {
     const alert = await this.alertController.create({
-      header: 'Thông báo',
-      message: 'Ghi chú',
-      inputs: [
-        {
-          name: 'notes',
-          type: 'text'
-        }
-      ],
+      header: 'Ghi chú',
+      message: `${item.empID} ${item.empName || ''}`,
+      inputs: [{ name: 'notes', type: 'text', value: item.notes || '', placeholder: 'Ghi chú' }],
       buttons: [
-        {
-          text: 'Huỷ bỏ',
-          role: 'cancel',
-          handler: (blah) => {
-            console.log('Confirm Cancel');
-          }
-        },
+        { text: 'Huỷ bỏ', role: 'cancel' },
         {
           text: 'Xác nhận',
           handler: async (alertData) => {
-            item = Object.assign({}, item, {
-              notes: alertData.notes
+            const row = Object.assign({}, item, {
+              notes: alertData.notes ?? '',
+              quantity: item.quantity ?? 0,
+              quantityNG: item.quantityNG ?? 0,
             });
-            const check = await this.empScanService.UpdateEmpCheckIn(item);
-            setTimeout(() => {
-              this.getList();
-            }, 1);
+            await this.saveRow(row, 'Cập nhật ghi chú');
           }
         }
       ]
-    }); await alert.present();
+    });
+    await alert.present();
   }
 
-  // async employeeScanner() {
-  //   // await this.barcodeScanner
-  //   //   .scan(this.barcodeScannerOptions)
-  //   //   .then(async (data) => {
-  //   //     if (data.cancelled) {
-  //   //       console.log("User cancelled the action!");
-  //   //       return false;
-  //   //     } else if (data.text && data.text != "")
-  //          await this.getEmployeeByQRCodeIn('ASP1680-Trang-SX-2025/11/27');
-  //          await this.getList();
-  //     // })
-  //     // .catch((err) => {
-  //     //   this.utilityService.showToast(JSON.stringify(err));
-  //     // });
-  // }
+  private async saveRow(row: any, action: string) {
+    try {
+      await this.empScanService.UpdateEmpCheckIn(row);
+      this.utilityService.showToast('Đã cập nhật');
+    } catch (err) {
+      showQcError(this.utilityService, err, action);
+    }
+    this.getList(false);
+  }
 
+  /** Quét QR thẻ nhân viên -> check-in vào LSX / công đoạn đang chọn */
   async employeeScanner() {
-    await this.barcodeScanner
-      .scan(this.barcodeScannerOptions)
-      .then(async (data) => {
-        if (data.cancelled) {
-          console.log("User cancelled the action!");
-          return false;
-        } else if (data.text && data.text != "")
-          await this.getEmployeeByQRCodeIn(data.text);
-        await this.getList();
-      })
-      .catch((err) => {
-        this.utilityService.showToast(JSON.stringify(err));
-      });
+    if (this.scanning) return;
+    if (!this.woDocNo?.woDocNo || !this.stageID) {
+      this.utilityService.showToast('Chọn Lệnh sản xuất và Công đoạn trước khi quét', this.utilityService.toastType.error);
+      return;
+    }
+    let text = '';
+    try {
+      const data = await this.barcodeScanner.scan(this.barcodeScannerOptions);
+      if (data.cancelled) return;
+      text = (data.text || '').trim();
+    } catch (err) {
+      this.utilityService.showToast('Không mở được camera quét QR', this.utilityService.toastType.error);
+      return;
+    }
+    if (!text) return;
+    this.scanning = true;
+    try {
+      await this.checkIn(text);
+    } finally {
+      this.scanning = false;
+    }
+    await this.getList(false);
   }
 
-  async getEmployeeByQRCodeIn(qrCode) {
-    if (qrCode.includes('-')) {
-      let result = qrCode.split('-');
-      this.paramqr = {
-        EmpID: result[0] ?? "",
-        EmpName: result[1] ?? "",
-        DeptName: result[2] ?? "",
-        StartDate: result[3] ?? "",
-        CheckInDT: new Date()
-      };
-    }
-    else {
-      this.paramqr = {
-        EmpID: qrCode,
-        EmpName: '',
-        DeptName: '',
-        StartDate: '',
-        CheckInDT: new Date(1900, 1, 1)
-      };
-    }
-    this.empID = this.paramqr.EmpID;
+  /** QR thẻ: "MSNV-Tên-Bộ phận-Ngày" hoặc chỉ MSNV */
+  private parseEmpID(qrCode: string): string {
+    return (qrCode.includes('-') ? qrCode.split('-')[0] : qrCode).trim();
+  }
 
-    var res = await this.empScanService.GetEmpByQRCode(this.paramqr.EmpID).finally();
-    await this.employeeModelSet(res);
-    await this.empScanService.SaveInEmpByQRCodeV2(res[0]);
-    //await this.getEmpSkillChecking(res[0]);
+  /** QR thẻ: "PEC1152-Nguyen Ngoc Tai-USB C-21/12/2026" -> "Nguyen Ngoc Tai" */
+  private parseEmpName(qrCode: string): string {
+    const parts = (qrCode || '').split('-');
+    return parts.length > 1 ? parts[1].trim() : '';
+  }
+
+  private async checkIn(qrCode: string) {
+    const empID = this.parseEmpID(qrCode);
+    try {
+      // GetEmpByQRCode tra danh mục ERP (L81DMCBNVASP): công nhân thời vụ (PEC...) không có ở đó
+      // nhưng có trong ASPEmployee -> KHÔNG chặn ở đây (bản cũ cũng không chặn);
+      // SP lưu tự kiểm tra ASPEmployee / điểm danh và trả lỗi rõ ràng nếu không hợp lệ.
+      const res = await this.empScanService.GetEmpByQRCode(empID);
+      const emp = (Array.isArray(res) && res[0]) || { empID, empName: this.parseEmpName(qrCode) };
+      await this.empScanService.SaveInEmpByQRCodeV2({
+        ...emp,
+        woDocNo: this.woDocNo.woDocNo,
+        stageID: this.stageID,
+        empID,
+        mulempID: this.mulempID,
+      });
+      this.utilityService.showToast(`Đã check-in ${empID} ${emp.empName || ''}`);
+    } catch (err) {
+      showQcError(this.utilityService, err, `Check-in ${empID}`);
+    }
   }
 
   async getEmpSkillChecking(item) {
@@ -413,23 +401,4 @@ export class ListComponent implements OnInit {
       alert('Không tải được dữ liệu');
     }
   }
-
-  async employeeModelSet(item) {
-    if (!item)
-      return;
-    item[0] = Object.assign({}, item[0], {
-      woDocNo: this.woDocNo.woDocNo
-    });
-    item[0] = Object.assign({}, item[0], {
-      stageID: this.stageID
-    });
-    item[0] = Object.assign({}, item[0], {
-      empID: this.empID
-    });
-    item[0] = Object.assign({}, item[0], {
-      mulempID: this.mulempID
-    });
-    await this.data.push(item[0]);
-  }
 }
-

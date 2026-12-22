@@ -5,7 +5,7 @@
         <ion-icon slot="icon-only" ios="chevron-back-outline" md="arrow-back-outline" size="default"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-title>EMPLOYEE CHECK-IN BY QR CODE</ion-title>
+    <ion-title>EMPLOYEE CHECK-IN</ion-title>
     <ion-buttons slot="end" fill="clear">
       <ion-button>
         <i class="material-icons">sort_by_alpha</i>
@@ -17,8 +17,8 @@
   <div class="form-row">
     <mat-form-field appearance="fill">
       <mat-label>Lệnh sản xuất</mat-label>
-      <input matInput name="woDocNo" [(ngModel)]="model.woDocNo" (focus)="openWOsFilterModal()" required>
-      <button style="font-size: 18px;" mat-icon-button matSuffix>
+      <input matInput name="woDocNo" [ngModel]="model.woDocNo" readonly (click)="openWOsFilterModal()" required>
+      <button *ngIf="model.woDocNo" style="font-size: 18px;" mat-icon-button matSuffix (click)="clearWODocNo($event)" aria-label="Bỏ chọn LSX">
         <mat-icon>clear</mat-icon>
       </button>
       <!-- <mat-hint align="end">{{inventory?.ten_Kho}}</mat-hint> -->
@@ -26,16 +26,16 @@
 
     <mat-form-field appearance="fill">
       <mat-label>Công đoạn</mat-label>
-      <input matInput name="stageID" [(ngModel)]="model.stageID" (focus)="openStagesFilterModal()" required>
-      <button style="font-size: 18px;" mat-icon-button matSuffix>
+      <input matInput name="stageID" [ngModel]="model.stageID" readonly (click)="openStagesFilterModal()" required>
+      <button *ngIf="model.stageID" style="font-size: 18px;" mat-icon-button matSuffix (click)="clearStages($event)" aria-label="Bỏ chọn công đoạn">
         <mat-icon>clear</mat-icon>
       </button>
       <!-- <mat-hint align="end">{{inventory?.ten_Kho}}</mat-hint> -->
     </mat-form-field>
     <mat-form-field appearance="fill">
-      <mat-label>Nhân viên</mat-label>
-      <input matInput name="mulempID" [(ngModel)]="model.mulempID" (focus)="openMulEmpsFilterModal()" required>
-      <button style="font-size: 18px;" mat-icon-button matSuffix>
+      <mat-label>Nhân viên làm chung (nếu có)</mat-label>
+      <input matInput name="mulempID" [ngModel]="model.mulempID" readonly (click)="openMulEmpsFilterModal()">
+      <button *ngIf="model.mulempID" style="font-size: 18px;" mat-icon-button matSuffix (click)="clearMulEmps($event)" aria-label="Bỏ chọn nhân viên">
         <mat-icon>clear</mat-icon>
       </button>
       <!-- <mat-hint align="end">{{inventory?.ten_Kho}}</mat-hint> -->
@@ -47,7 +47,7 @@
         </ion-searchbar>
       </ion-col>
       <ion-col size="2">
-        <ion-button (click)="employeeScanner()" fill="clear" class="ion-no-margin mt-8 p-0 btn-scan" color="medium">
+        <ion-button (click)="employeeScanner()" [disabled]="scanning" fill="clear" class="ion-no-margin mt-8 p-0 btn-scan" color="medium" aria-label="Quét QR nhân viên">
           <ion-icon slot="icon-only" size="large" name="scan-sharp"></ion-icon>
         </ion-button>
       </ion-col>
@@ -61,7 +61,7 @@
             </ion-label>
           </ion-item>
 
-          <ion-item *ngFor="let item of data">
+          <ion-item *ngFor="let item of view">
             <ion-button fill="clear" [matMenuTriggerFor]="menu" slot="start" color="medium">
               <ion-icon slot="start" *ngIf="item.is_App;else desktopIcon" name="phone-portrait-outline" color="asp">
               </ion-icon>
@@ -82,20 +82,14 @@
                 <mat-icon>edit</mat-icon>
                 <span>Nhập ghi chú</span>
               </button>
-              <button mat-menu-item (click)="null">
-                <mat-icon>edit</mat-icon>
-                <span>Sửa giờ Check-in</span>
-              </button>
               <button mat-menu-item (click)="delete(item)">
                 <mat-icon>delete</mat-icon>
                 <span>Xoá</span>
               </button>
             </mat-menu>
-            <ion-label class="ion-no-padding" routerLink="/components/prodscanqrcode/detail/{{item.headerID}}">
-              <h3>
-                {{item.woDocNo}}
-              </h3>
-              <p>{{item.empName}}</p>
+            <ion-label class="ion-no-padding">
+              <h3>{{item.empID}} {{item.empName}}</h3>
+              <p>{{item.woDocNo}}</p>
               <p>{{item.stageID}}</p>
               <p>{{item.notes}}</p>
               <p>{{item.mulEmpID}}</p>
@@ -106,10 +100,10 @@
                 <p class="text-danger">{{item.checkOutDt | date: 'HH:mm:ss'}}</p>
                 <ng-container *ngIf="item.quantityNG != null; else legacyQty">
                   <p class="text-success">
-                    OK: {{item.quantity ?? item.quantity}}
+                    OK: {{item.quantity}}
                   </p>
                   <p class="text-danger">
-                    NG: {{item.quantityNG ?? item.quantityNG}}
+                    NG: {{item.quantityNG}}
                   </p>
                 </ng-container>
                 <ng-template #legacyQty>
@@ -125,7 +119,7 @@
         </ion-list>
       </ng-container>
 
-      <div class="empty-state" *ngIf="!loading && !data?.length">Không có dữ liệu</div>
+      <div class="empty-state" *ngIf="!loading && !view.length">Không có dữ liệu</div>
       <ng-template #elseTemplate>
         <asp-skeleton></asp-skeleton>
       </ng-template>

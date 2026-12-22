@@ -26,6 +26,7 @@ export class EmpScanService {
     DeleteMachineCheckIn: "/EmpScan/DeleteMachineCheckIn",
     GetEmpByQRCode: "/EmpScan/GetEmpByQRCode",
     GetMachineByQRCode: "/EmpScan/GetMachineByQRCode",
+    GetMachineList: "/EmpScan/GetMachineList",
     SaveInEmpByQRCode: "/EmpScan/SaveInEmpByQRCode",
     SaveInEmpByQRCodeV2: "/EmpScan/SaveInEmpByQRCodeV2",
     UpdateEmpCheckIn: "/EmpScan/UpdateEmpCheckIn",
@@ -118,6 +119,12 @@ export class EmpScanService {
     };
     const res = await this.apiService.post(this.urlSegement.GetMachineByQRCode, params);
     return res;
+  }
+
+  /** Danh mục máy ASPMachine (chọn máy khi check-in thay quét QR Code) */
+  async GetMachineList(searchTerm: string = ''): Promise<any[]> {
+    const res = await this.apiService.post(this.urlSegement.GetMachineList, { searchTerm: searchTerm || '' });
+    return res || [];
   }
 
   async SaveInEmpByQRCode(item: any): Promise<any> {

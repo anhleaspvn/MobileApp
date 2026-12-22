@@ -1,11 +1,11 @@
 <ion-header>
   <ion-toolbar color="asp">
     <ion-buttons slot="start">
-      <ion-button (click)="closeModal()" fill="clear">
+      <ion-button (click)="closeModal(false)" fill="clear">
         <ion-icon name="close-outline" size="large"></ion-icon>
       </ion-button>
     </ion-buttons>
-    <ion-searchbar #searchBar [(ngModel)]="searchTerm" (ionChange)="filterEmps()" cancelButtonIcon=""
+    <ion-searchbar #searchBar [(ngModel)]="searchTerm" cancelButtonIcon=""
       debounce="500" showCancelButton="never" placeholder="Tìm kiếm nhân viên...">
     </ion-searchbar>
   </ion-toolbar>
@@ -15,14 +15,14 @@
   <ng-container *ngIf="!loading; else skeletonTmpl">
     <ion-list class="mt-10">
       <!-- <ion-radio-group [(ngModel)]="radioModel"> -->
-        <ion-item *ngFor="let item of emps">
+        <ion-item *ngFor="let item of view">
           <ion-label class="ion-text-wrap">
             <p>{{item.empID}} - {{item.empName}}</p>
             <!-- <p>
               {{item.stageName}}
             </p> -->
           </ion-label>
-          <ion-checkbox (ionChange)="handleCheckboxChange($event, item)"></ion-checkbox>
+          <ion-checkbox [checked]="isSelected(item)" (ionChange)="handleCheckboxChange($event, item)"></ion-checkbox>
         </ion-item>
       <!-- </ion-radio-group> -->
     </ion-list>
@@ -33,5 +33,5 @@
   </ng-template>
 </ion-content>
 <ion-footer>
-  <ion-button (click)="closeModal()">Đóng</ion-button>
+  <ion-button (click)="closeModal(true)">Xong ({{ selectedCheckboxes.length }})</ion-button>
 </ion-footer>

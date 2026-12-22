@@ -3,7 +3,7 @@ import { ModalController, NavParams, AlertController } from "@ionic/angular";
 
 import * as _ from "lodash";
 
-import { BarcodeScanner,BarcodeScannerOptions } from '@awesome-cordova-plugins/barcode-scanner/ngx';
+import { WsPickerModalComponent } from "src/app/features/weighing-slip/components/ws-picker-modal.component";
 
 import { EmpScanService } from "../data-access/empscan.service"
 import { UtilityService } from "src/app/shared";
@@ -22,10 +22,11 @@ export class ListMachineComponent implements OnInit {
   loading: boolean = true;
   routeLink: string = "";
   today: any = new Date();
-  barcodeScannerOptions: BarcodeScannerOptions;
   userName: any;
   emps: any = [];
   data: any = [];
+  /** Chỉ nhận kết quả lần tải mới nhất */
+  private listSeq = 0;
   model: any = [];
   woDocNo: any;
   stageID: any;
@@ -33,7 +34,6 @@ export class ListMachineComponent implements OnInit {
   isNativePlatform: boolean = true;
   platformStr: string = 'web';
   param: { typeOfScanner: number; username: any; woDocNo: any; };
-  paramqrmc: { MachineID: any; MachineName: any; DeptName: any; StartDate: any; CheckInDT: Date; Username: any};
   
   constructor(
     private empScanService: EmpScanService,
@@ -41,7 +41,6 @@ export class ListMachineComponent implements OnInit {
     private modalController: ModalController,
     private identityService: IdentityService,
     private utilityService: UtilityService,
-    private barcodeScanner: BarcodeScanner,
   ) { }
 
   ngOnInit() {}
@@ -52,24 +51,26 @@ export class ListMachineComponent implements OnInit {
     }, 1);
   }
 
+  /**
+   * Máy đã check-in hôm nay của LSX đang chọn.
+   * Chưa chọn LSX thì không tải (trước đây tải cả máy check-in hôm nay của mọi line / LSX).
+   */
   async getList(isLoading: boolean = true) {
-    this.loading = isLoading;
-    this.param = {
-        typeOfScanner: 1,
-        username: this.getStrCurrentUser(),
-        woDocNo: this.woDocNo
+    const seq = ++this.listSeq;
+    if (!this.woDocNo?.woDocNo) {
+      this.data = [];
+      this.loading = false;
+      return;
     }
-    
-    var res = await this.empScanService.GetListMachineCheckIn(1, this.param.username, this.param.woDocNo).finally(() => this.loading = false);
-    this.data = res;
-  }
-
-  private getStrCurrentUser() {
-    let strCurrentUser='';
-    this.identityService.currentUser.subscribe(res => {
-      strCurrentUser = res.Member_ID;
-    }); 
-    return strCurrentUser;
+    this.loading = isLoading;
+    try {
+      const res = await this.empScanService.GetListMachineCheckIn(1, '', this.woDocNo);
+      if (seq === this.listSeq) this.data = res || [];
+    } catch (err) {
+      if (seq === this.listSeq) this.utilityService.showToast('Không tải được danh sách máy đã check-in', this.utilityService.toastType.error);
+    } finally {
+      if (seq === this.listSeq) this.loading = false;
+    }
   }
 
   async openWOsFilterModal() {
@@ -96,6 +97,7 @@ clearWODocNo(ev) {
   ev.stopPropagation();
   this.model.woDocNo = "";
   this.woDocNo = {};
+  this.getList();
 }
 
 async openStagesFilterModal() {
@@ -123,7 +125,7 @@ async openStagesFilterModal() {
 clearStages(ev) {
   ev.stopPropagation();
   this.stageID = "";
-  this.stageID = {};
+  this.model.stageID = "";
 }
 
 async openEmpsFilterModal() {
@@ -181,63 +183,39 @@ async delete(item: any)
     }); await alert.present();
   }
 
-  async machineScanner() {
-    await this.barcodeScanner
-      .scan(this.barcodeScannerOptions)
-      .then(async (data) => {
-        if (data.cancelled) {
-          console.log("User cancelled the action!");
-          return false;
-        } else if (data.text && data.text != "")
-          await this.getMachineByQRCode(data.text);
-          await this.getList();
-      })
-      .catch((err) => {
-        this.utilityService.showToast(JSON.stringify(err));
-      });
-  }
-
-  async getMachineByQRCode(qrCode)
-  {
-    if (qrCode.includes('_')) {
-      let result = qrCode.split('_');
-      this.paramqrmc = {
-        MachineID: result[0] ?? "",
-        MachineName: result[1] ?? "",
-        DeptName: result[2] ?? "",
-        StartDate: result[3] ?? "",
-        CheckInDT: new Date(),
-        Username: result[4] ?? ""
-      };
-    }
-    else {
-        this.paramqrmc = {
-            MachineID: '',
-            MachineName: '',
-            DeptName: '',
-            StartDate: '',
-            CheckInDT: new Date(1900, 1, 1),
-            Username: ''
-        };
-    }
-    var res = await this.empScanService.GetMachineByQRCode(this.paramqrmc.MachineID).finally();
-    await this.machineModelSet(res);
-    await this.empScanService.SaveMachineByQRCode(res[0]);
-  }
-
-  async machineModelSet(item) {
-    debugger
-    if (!item)
+  /**
+   * Chọn máy từ danh mục ASPMachine (thay quét QR Code), rồi lưu check-in máy
+   * theo Lệnh sản xuất / Nhân viên / Công đoạn đã chọn.
+   */
+  async pickMachine() {
+    if (!this.woDocNo?.woDocNo || !this.empID?.empID || typeof this.stageID !== 'string' || !this.stageID) {
+      this.utilityService.showToast('Chọn Lệnh sản xuất, Nhân viên và Công đoạn trước khi chọn máy', this.utilityService.toastType.error);
       return;
-    item[0] = Object.assign({}, item[0], {
-        woDocNo: this.woDocNo.woDocNo
+    }
+    const modal = await this.modalController.create({
+      component: WsPickerModalComponent,
+      componentProps: {
+        loader: () => this.empScanService.GetMachineList(),
+        titleField: 'machineID',
+        subField: ['machineName', 'machineGroup'],
+        placeholder: 'Tìm mã máy / tên máy / nhóm máy...',
+        emptyText: 'Không tìm thấy máy trong danh mục',
+      },
     });
-    item[0] = Object.assign({}, item[0], {
-      empID: this.empID.empID
-    });
-    item[0] = Object.assign({}, item[0], {
-      stageID: this.stageID
-    });
-    await this.data.push(item[0]);
-}
+    await modal.present();
+    const { data } = await modal.onDidDismiss();
+    if (!data?.machineID) return;
+    try {
+      await this.empScanService.SaveMachineByQRCode({
+        machineID: data.machineID,
+        woDocNo: this.woDocNo.woDocNo,
+        empID: this.empID.empID,
+        stageID: this.stageID,
+      });
+      this.utilityService.showToast(`Đã check-in máy ${data.machineID}`);
+    } catch (err) {
+      this.utilityService.showToast('Lưu check-in máy không thành công', this.utilityService.toastType.error);
+    }
+    await this.getList();
+  }
 }
